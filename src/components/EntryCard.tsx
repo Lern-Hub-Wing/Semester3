@@ -12,6 +12,7 @@ import { Menu } from './ui/Menu';
 import { ModuleChip } from './ui/Card';
 import { ProgressBar } from './ui/Progress';
 import { AttachmentList } from './Attachments';
+import { LinkedText } from './ui/LinkedText';
 
 interface Props {
   entry: StudyEntry;
@@ -52,7 +53,7 @@ export function EntryCard({ entry, views, member, members, showDate }: Props) {
                 {formatISODate(entry.study_date, { weekday: 'short', day: 'numeric', month: 'short' })}
               </p>
             )}
-            {entry.description && <p className="mt-1.5 whitespace-pre-line text-sm text-muted">{entry.description}</p>}
+            {entry.description && <LinkedText text={entry.description} className="mt-1.5 text-sm text-muted" />}
           </div>
           <Menu
             items={[
