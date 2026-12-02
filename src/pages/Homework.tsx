@@ -22,6 +22,7 @@ import { spring } from '../lib/motion';
 import { navigate } from '../lib/router';
 import { elapsedOf, formatElapsed } from '../lib/stopwatch';
 import { stopwatchActions, useStopwatch } from '../store/stopwatch';
+import { LinkedText } from '../components/ui/LinkedText';
 
 /** Hausaufgaben-Zähler öffnen (läuft schon einer für diese Hausaufgabe, geht er weiter) */
 function startHomeworkFocus(id: string, moduleId: string, memberId: string) {
@@ -212,7 +213,7 @@ function HomeworkItem({ hw, parts, me }: { hw: HW; parts: HomeworkPart[]; me: Me
           {expanded && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: reduce ? 0 : 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
               <div className="flex flex-col gap-4 border-t border-line px-4 pb-4 pt-4 md:px-5">
-                {hw.description && <p className="whitespace-pre-line text-[14px]">{hw.description}</p>}
+                {hw.description && <LinkedText text={hw.description} className="text-[14px]" />}
                 {subtasks.length > 0 && <PartList title="Unteraufgaben" items={subtasks} hw={hw} me={me} isDone={isDone} />}
                 {units.length > 0 && <PartList title="Arbeitseinheiten" items={units} hw={hw} me={me} isDone={isDone} withDate />}
                 <AttachmentList targetType="homework" targetId={hw.id} compact />
