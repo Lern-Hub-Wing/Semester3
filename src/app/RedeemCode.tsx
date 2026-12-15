@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Ticket } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { getSupabase } from '../lib/supabase';
 import { describeError } from '../lib/errors';
 import { Section } from '../components/ui/SettingsCard';
 import { TextField } from '../components/ui/Field';
 import { Button } from '../components/ui/Button';
-import { TINT } from '../lib/tints';
 import { api, isMissingFunction, PLAN_NAMES, type RedeemResult } from './api';
 import { clearPendingInvite, reloadIntoGroup, refreshMe, useAccount } from './account';
 import { takePendingPromo } from './pendingCode';
@@ -112,7 +111,7 @@ export function RedeemForm({ initial = '', compact }: { initial?: string; compac
 /** Einstellungen → Code einlösen */
 export function RedeemSection() {
   return (
-    <Section title="Code einlösen" icon={<Ticket />} tint={TINT.teal} hint="Codes bekommst du von deiner Lerngruppe oder von uns. Groß-/Kleinschreibung und Bindestrich sind egal.">
+    <Section hint="Codes bekommst du von deiner Lerngruppe oder von uns. Groß-/Kleinschreibung und Bindestrich sind egal.">
       <RedeemForm />
     </Section>
   );

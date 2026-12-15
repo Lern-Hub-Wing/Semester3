@@ -3,6 +3,7 @@ import { setHapticsEnabled } from '../lib/haptics';
 import { setSoundsEnabled } from '../lib/sound';
 import { GLASS_CLARITY_DEFAULT, clampClarity } from '../lib/glass';
 import { ACCENTS, type AccentId } from '../lib/accents';
+import { IS_APP } from '../lib/edition';
 
 /** Gerätebezogene Darstellungseinstellungen (lokal gespeichert, weil es keine Konten gibt). */
 export interface Prefs {
@@ -35,7 +36,8 @@ function load(): Prefs {
       theme: ['system', 'light', 'dark'].includes(parsed.theme as string) ? parsed.theme! : DEFAULTS.theme,
       progressStyle: parsed.progressStyle === 'bar' ? 'bar' : 'ring',
       motion: ['system', 'reduced', 'full'].includes(parsed.motion as string) ? parsed.motion! : DEFAULTS.motion,
-      glass: parsed.glass === 'reduced' ? 'reduced' : 'auto',
+      // App: Transparenz regelt die App selbst (schwache Geräte erkennt useAppearance) – keine Einstellung mehr
+      glass: !IS_APP && parsed.glass === 'reduced' ? 'reduced' : 'auto',
       compact: parsed.compact === true,
       haptics: parsed.haptics !== false,
       sounds: parsed.sounds !== false,

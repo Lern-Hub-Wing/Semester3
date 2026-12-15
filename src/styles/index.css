@@ -2136,6 +2136,75 @@ select.field:hover {
 .list-row--active {
   background: var(--ss-accent-soft);
 }
+/* App-Einstellungen: Symbol ohne Kachel, Trennlinie beginnt am Text */
+.list-row-icon--plain {
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  color: var(--ss-text-2);
+  background: none;
+  box-shadow: none;
+}
+.list-row-icon--plain svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.8;
+}
+.list-row.list-row--plain::before {
+  left: 48px;
+}
+.list-row.list-row--noicon::before {
+  left: 14px;
+}
+/* Darstellung (App): kleine Vorschaubilder Hell/Dunkel/System */
+.theme-thumb {
+  display: grid;
+  grid-template-rows: 7px repeat(3, 14px);
+  gap: 6px;
+  width: 62px;
+  height: 100px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--ss-edge);
+  overflow: hidden;
+}
+.theme-thumb i {
+  display: block;
+  border-radius: 4px;
+}
+.theme-thumb i:first-child {
+  width: 60%;
+  background: var(--ss-accent);
+}
+.theme-thumb--light {
+  background: #f5f4fb;
+}
+.theme-thumb--light i:not(:first-child) {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(28, 24, 84, 0.08);
+}
+.theme-thumb--dark {
+  background: #121129;
+}
+.theme-thumb--dark i:not(:first-child) {
+  background: #24234a;
+}
+.theme-thumb--system {
+  background: linear-gradient(135deg, #f5f4fb 50%, #121129 50%);
+}
+.theme-thumb--system i:not(:first-child) {
+  background: color-mix(in srgb, #8d8bb0 55%, transparent);
+}
+.theme-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--ss-text-3);
+  transition: border 150ms var(--ease-out);
+}
+.theme-radio--on {
+  border: 7px solid var(--ss-accent);
+}
 
 /* Kopfkarte (Mehr-Menü, Einstellungen): Person mit Fortschritt und Lernzeit */
 .profile-card {

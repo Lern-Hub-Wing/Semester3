@@ -183,31 +183,41 @@ try {
     assert((await a.getByTestId('group-members').locator('li').count()) === 1, 'ein Mitglied');
     await shot(a, '04-einstellungen-gruppe');
   });
-  await check('Konto zeigt E-Mail; Tarif & Abo mit Solo/Gruppe, Kündigen, Einführung erneut', async () => {
+  await check('Konto zeigt E-Mail, kein Admin-Werkzeug; StudySpace Plus mit Tarifwahl, Kündigen, Code; Einführung unter Hilfe', async () => {
     await a.goto(`${BASE}#/einstellungen/konto`);
     assert((await a.getByTestId('account-email').innerText()) === 'anna@example.com', 'E-Mail');
+    assert((await a.getByTestId('mail-test-send').count()) === 0, '„E-Mail testen“ für normale Nutzer sichtbar');
     await a.goto(`${BASE}#/einstellungen/plus`);
     await a.getByTestId('plus-section').waitFor();
     assert((await a.getByTestId('own-plan').innerText()).includes('Gruppe monatlich'), 'eigener Tarif');
+    assert((await a.getByText('Mitglieder je Gruppe').count()) === 0 && (await a.getByTestId('replay-tour').count()) === 0, 'Limit-Tabelle oder Einführung noch auf der Abo-Seite');
+    await a.getByTestId('plan-change').click();
     await a.getByTestId('tier-solo').click();
     for (const t of ['2,49 €', '11,99 €']) assert((await a.getByTestId('checkout-solo').getByText(t, { exact: true }).count()) > 0, `Preis ${t}`);
     await shot(a, '08-tarif');
+    await a.keyboard.press('Escape');
+    await a.getByTestId('tier-solo').waitFor({ state: 'detached' });
     await a.getByTestId('plan-cancel').click();
     await a.getByRole('button', { name: 'Kündigen' }).last().click();
     await a.waitForFunction(() => !document.querySelector('[data-testid="plan-cancel"]'));
-    await a.getByTestId('replay-tour').click();
+    await a.getByTestId('settings-code').click();
+    await a.waitForFunction(() => location.hash === '#/einstellungen/code');
+    await a.getByTestId('redeem-form').waitFor();
+    await a.goto(`${BASE}#/hilfe`);
+    await a.getByTestId('help-tour').click();
     await a.getByTestId('tour').waitFor();
     await a.keyboard.press('Escape');
     await a.getByTestId('tour').waitFor({ state: 'detached' });
   });
-  await check('Mitteilungen: in den Einstellungen erreichbar, nur „Neue Hausaufgaben“ als Thema', async () => {
+  await check('Mitteilungen: Unterseite der Einstellungen, schlicht, ohne Technik- und Entwicklerhinweise', async () => {
     await a.goto(`${BASE}#/einstellungen`);
     await a.getByTestId('settings-push').first().click();
     await a.waitForFunction(() => location.hash === '#/einstellungen/benachrichtigungen');
-    await a.getByRole('heading', { name: 'Benachrichtigungen', level: 1 }).waitFor();
-    assert((await a.getByText('Luk hat eine Hausaufgabe hinzugefügt').count()) > 0, 'Vorschau „neue Hausaufgabe“');
-    assert((await a.getByText('Morgendliche Lernübersicht').count()) === 0, 'keine Themen der bisherigen Seite');
-    assert((await a.getByText('Für wen?').count()) === 0, 'keine Profilauswahl');
+    await a.getByRole('heading', { name: 'Benachrichtigungen', exact: true }).waitFor();
+    await a.getByTestId('notifications-section').waitFor();
+    await a.getByTestId('push-main').waitFor();
+    assert((await a.getByTestId('settings-nav').count()) === 1, 'Liste links fehlt (Desktop)');
+    for (const t of ['Luk hat', 'Morgendliche Lernübersicht', 'Für wen?', 'Gut zu wissen', 'VAPID', 'Adresse und Schlüssel']) assert((await a.getByText(t).count()) === 0, `„${t}“ sichtbar`);
     await shot(a, '09-mitteilungen');
   });
 
@@ -314,9 +324,10 @@ try {
     assert(mock.state.requests.filter((r) => r.kind === 'rest' && !r.user).length === 0, 'Anfrage ohne Anmeldung');
   });
   await check('Abmelden entfernt Sitzung und Zwischenspeicher', async () => {
-    await b.goto(`${BASE}#/einstellungen/konto`);
+    await b.goto(`${BASE}#/einstellungen`);
+    await b.getByTestId('sign-out').click();
     // Abmelden lädt die Seite neu – erst danach den Speicher prüfen (sonst wechselt der Kontext mitten im Prüfen)
-    await Promise.all([b.waitForEvent('load'), b.getByTestId('sign-out').click()]);
+    await Promise.all([b.waitForEvent('load'), b.getByTestId('sign-out-confirm').click()]);
     await b.getByTestId('auth-signin').waitFor();
     /** @type {string[]} */
     let left = [];
@@ -393,13 +404,14 @@ try {
   });
   await check('Einstellungen-Tab: führt direkt in die Einstellungen, jedes Ziel öffnet eine funktionierende Seite', async () => {
     const targets = [
-      ['more-subjects', '#/faecher'], ['more-stats', '#/analyse'], ['more-ai', '#/ki-lernplan'], ['settings-music', '#/musik'], ['settings-group', '#/einstellungen/gruppe'],
-      ['settings-plus', '#/einstellungen/plus'], ['settings-help', '#/hilfe'], ['settings-trash', '#/papierkorb'],
+      ['settings-account', '#/einstellungen/konto'], ['settings-subjects', '#/einstellungen/faecher'], ['settings-music', '#/musik'], ['settings-group', '#/einstellungen/gruppe'],
+      ['settings-plus', '#/einstellungen/plus'], ['settings-push', '#/einstellungen/benachrichtigungen'], ['settings-appearance', '#/einstellungen/darstellung'], ['settings-help', '#/hilfe'], ['settings-trash', '#/papierkorb'],
     ];
     for (const [id, hash] of targets) {
       await mo.goto(`${BASE}#/`);
       await mo.locator('.tabbar [data-tour="nav-einstellungen"]').click();
-      await mo.getByTestId('settings-areas').waitFor();
+      await mo.getByTestId('settings-nav').waitFor();
+      assert((await mo.getByTestId('settings-areas').count()) === 0 && (await mo.getByTestId('profile-card').count()) === 0, 'Schnellstart/Profilkarte noch in den Einstellungen');
       assert((await mo.getByRole('dialog').count()) === 0, 'Einstellungen-Tab öffnet ein Blatt statt der Seite');
       await mo.getByTestId(id).click();
       await mo.waitForFunction((h) => location.hash === h, hash, { timeout: 5000 });
@@ -475,11 +487,18 @@ try {
     await w.waitFor({ state: 'detached' });
     assert((await mo.evaluate(() => sessionStorage.getItem('studyspace.move.welcome'))) === null, 'Begrüßung kommt nur einmal');
   });
-  await check('E-Mail testen: Beispiel-Anmeldecode an die eigene Adresse', async () => {
-    await mo.goto(`${BASE}#/einstellungen/konto`);
-    await mo.getByTestId('mail-test-send').click();
-    await mo.waitForFunction(() => document.body.innerText.includes('Test-E-Mail an'), null, { timeout: 5000 });
-    assert(mock.state.mails?.at(-1) === 'anna@example.com', `an ${mock.state.mails?.at(-1)} statt an die eigene Adresse`);
+  await check('E-Mail testen (nur Admins): Beispiel-Anmeldecode an die eigene Adresse', async () => {
+    anna.admin = true;
+    try {
+      await mo.goto(`${BASE}#/einstellungen/konto`);
+      await mo.reload();
+      await mo.getByTestId('mail-test-send').click();
+      await mo.waitForFunction(() => document.body.innerText.includes('Test-E-Mail an'), null, { timeout: 5000 });
+      assert(mock.state.mails?.at(-1) === 'anna@example.com', `an ${mock.state.mails?.at(-1)} statt an die eigene Adresse`);
+    } finally {
+      anna.admin = false;
+      await mo.reload();
+    }
   });
   await check('Daten exportieren lädt eine Datei herunter', async () => {
     await mo.goto(`${BASE}#/einstellungen/daten`);
