@@ -23,6 +23,168 @@ import { Switch } from '../components/ui/Switch';
 import { Avatar } from '../components/ui/Avatar';
 import { InstallSteps } from '../components/PushOnboarding';
 import { LockScreenPreview } from '../components/LockScreenPreview';
+import { ListGroup, ListRow } from '../components/ui/List';
+import { useAccount } from '../app/account';
+
+/**
+ * App: Benachrichtigungen als Unterseite der Einstellungen – ein Schalter,
+ * das Thema, die Ruhezeit und ein Test. Keine Technik-Erklärungen; Hinweise
+ * für die Einrichtung sehen nur Admins.
+ */
+export function AppNotificationSection() {
+  const me = useCurrentMember();
+  const phase = usePush((s) => s.phase);
+  const prefs = usePush((s) => s.prefs);
+  const error = usePush((s) => s.error);
+  const isAdmin = useAccount((s) => !!s.me?.is_admin);
+  const [confirmOff, setConfirmOff] = useState(false);
+  useEffect(() => {
+    void initPush();
+  }, []);
+  useEffect(() => {
+    if (phase === 'on') void refreshPushStatus();
+  }, [phase]);
+  if (!me) return null;
+  const on = phase === 'on';
+  const canToggle = on || phase === 'off';
+  const value: Partial<Record<PushPhase, string>> = { loading: 'Wird geprüft …', working: 'Wird eingerichtet …', denied: 'Blockiert', 'needs-install': 'Einrichten', unsupported: 'Nicht verfügbar', 'not-configured': 'Nicht verfügbar' };
+  const footer: Partial<Record<PushPhase, string>> = {
+    on: 'Du erfährst sofort, wenn jemand aus deiner Gruppe eine Hausaufgabe einträgt – auch wenn StudySpace geschlossen ist.',
+    off: 'Beim Einschalten fragt dein Gerät einmal nach der Erlaubnis.',
+    working: 'Bitte bestätige die Anfrage deines Geräts.',
+    unsupported: 'Dieser Browser kann keine Benachrichtigungen empfangen.',
+    'not-configured': 'Benachrichtigungen sind für StudySpace noch nicht eingerichtet.',
+  };
+  const set = (key: keyof PushPrefs) => (v: string) => void updatePushPrefs({ [key]: v });
+
+  return (
+    <div className="flex flex-col gap-6" data-testid="notifications-section">
+      <ListGroup footer={footer[phase]}>
+        <ListRow
+          label="Benachrichtigungen"
+          value={canToggle ? undefined : value[phase]}
+          testId="push-main"
+          trailing={
+            canToggle ? (
+              <Switch
+                label="Benachrichtigungen auf diesem Gerät"
+                checked={on}
+                onChange={async (v) => {
+                  if (!v) return setConfirmOff(true);
+                  const r = await enablePush(me.id);
+                  if (r.ok) toast.success('Benachrichtigungen aktiviert.');
+                }}
+              />
+            ) : undefined
+          }
+        />
+      </ListGroup>
+
+      {error && canToggle && (
+        <p className="-mt-3 flex items-start gap-2 px-1.5 text-[13px] text-danger" role="alert">
+          <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {error}
+        </p>
+      )}
+      {phase === 'needs-install' && (
+        <section>
+          <h3 className="list-group-title">Zuerst zum Home-Bildschirm hinzufügen</h3>
+          <div className="settings-card">
+            <p className="mb-3 text-[14px] text-muted">Auf iPhone und iPad kommen Benachrichtigungen nur an, wenn StudySpace vom Home-Bildschirm geöffnet wird.</p>
+            <InstallSteps />
+          </div>
+        </section>
+      )}
+      {phase === 'denied' && (
+        <section>
+          <h3 className="list-group-title">Wieder erlauben</h3>
+          <div className="settings-card">
+            <DeniedHelp ios={pushEnvironment().ios} />
+          </div>
+        </section>
+      )}
+      {phase === 'not-configured' && isAdmin && (
+        <p className="-mt-3 px-1.5 text-[12.5px] text-faint">
+          Nur für Admins: GitHub-Variable <code>VITE_APP_VAPID_PUBLIC_KEY</code> setzen und neu veröffentlichen.
+        </p>
+      )}
+
+      {on && (
+        <>
+          <ListGroup title="Mitteilen bei">
+            <ListRow label="Neuen Hausaufgaben" sub="Sofort, wenn jemand aus der Gruppe eine einträgt" trailing={<Switch label="Neue Hausaufgaben" checked={prefs.homework} onChange={(v) => void updatePushPrefs({ homework: v })} />} />
+          </ListGroup>
+          <ListGroup title="Ruhezeit" footer="In der Ruhezeit bleibt dein Gerät still. Neue Hausaufgaben aus dieser Zeit kommen gesammelt, sobald sie endet.">
+            <TimeRow label="Ab" aria="Ruhezeit ab" value={prefs.quietStart} onChange={set('quietStart')} />
+            <TimeRow label="Bis" aria="Ruhezeit bis" value={prefs.quietEnd} onChange={set('quietEnd')} />
+          </ListGroup>
+          <AppTestRow />
+          {isAdmin && <SchedulerStatus />}
+        </>
+      )}
+
+      <ConfirmDialog
+        open={confirmOff}
+        onClose={() => setConfirmOff(false)}
+        title="Benachrichtigungen ausschalten?"
+        confirmLabel="Ausschalten"
+        onConfirm={async () => {
+          setConfirmOff(false);
+          await disablePush();
+          toast.info('Benachrichtigungen ausgeschaltet.');
+        }}
+      >
+        Dieses Gerät bekommt dann keine Benachrichtigungen mehr. Du kannst sie jederzeit wieder einschalten.
+      </ConfirmDialog>
+    </div>
+  );
+}
+
+function TimeRow({ label, aria, value, onChange }: { label: string; aria: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="list-row list-row--noicon">
+      <span className="min-w-0 flex-1 text-[15px] font-medium">{label}</span>
+      <input
+        type="time"
+        className="field num !w-[112px] !min-h-10 shrink-0 !py-1.5 text-center"
+        value={value}
+        step={300}
+        onChange={(e) => /^\d\d:\d\d$/.test(e.target.value) && onChange(e.target.value)}
+        aria-label={aria}
+      />
+    </label>
+  );
+}
+
+/** Test als einfache Zeile; was passiert ist, steht darunter. */
+function AppTestRow() {
+  const test = usePush((s) => s.test);
+  const lastSuccessAt = usePush((s) => s.lastSuccessAt);
+  const now = useNow(test.state === 'cooldown' ? 1000 : 60_000);
+  const cooling = test.state === 'cooldown' && test.until > now;
+  const wait = cooling ? Math.ceil((test.until - now) / 1000) : 0;
+  const note =
+    test.state === 'accepted' ? (
+      'Unterwegs – sie sollte gleich auf diesem Gerät erscheinen. Tipp: StudySpace dafür in den Hintergrund legen.'
+    ) : test.state === 'failed' ? (
+      <span className="text-danger">Versand fehlgeschlagen: {test.message}</span>
+    ) : cooling ? (
+      'Kurze Pause zwischen zwei Tests.'
+    ) : lastSuccessAt ? (
+      `Zuletzt gesendet: ${formatInstant(lastSuccessAt, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.`
+    ) : undefined;
+  return (
+    <ListGroup footer={note}>
+      <ListRow
+        label={test.state === 'sending' ? 'Wird gesendet …' : cooling ? `Erneut möglich in ${wait} s` : 'Testbenachrichtigung senden'}
+        accent
+        disabled={test.state === 'sending' || cooling}
+        onClick={() => void sendTestPush()}
+        testId="push-test"
+      />
+    </ListGroup>
+  );
+}
 
 export function NotificationSettings() {
   const me = useCurrentMember();
@@ -418,11 +580,7 @@ function Preview() {
     <Card className="p-5 md:p-6">
       <CardHeader title="So sieht es aus" icon={<BellRing />} />
       <div className="mt-4">
-        {IS_APP ? (
-          <LockScreenPreview title="Luk hat eine Hausaufgabe hinzugefügt" body="„Übungsblatt 3“ in Thermodynamik – bis zum Do., 17. Dez." when="Jetzt" />
-        ) : (
-          <LockScreenPreview title="Dein Lernplan für heute" body="Heute stehen 4 Aufgaben in Thermodynamik an. Du schaffst das!" when="Jetzt" />
-        )}
+        <LockScreenPreview title="Dein Lernplan für heute" body="Heute stehen 4 Aufgaben in Thermodynamik an. Du schaffst das!" when="Jetzt" />
       </div>
     </Card>
   );

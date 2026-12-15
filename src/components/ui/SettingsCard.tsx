@@ -1,11 +1,10 @@
 import type { ReactNode } from 'react';
 import { IS_APP } from '../../lib/edition';
-import { IconTile } from './Card';
 
 /**
  * Inhalt einer Kategorie.
- * App: eigene Überschrift mit farbigem Symbol über einer Karte im Stil der
- * übrigen App (wie die Karten im Dashboard); Hinweis darunter.
+ * App: kleine Gruppen-Überschrift über einer schlichten Karte; Hinweis darunter.
+ * `icon` und `tint` bleiben als Angaben erhalten, werden aber nicht mehr gezeigt.
  * Bisherige Seite: unverändert – nur Karte + Hinweis.
  */
 export function Section({
@@ -13,8 +12,6 @@ export function Section({
   hint,
   className = '',
   title,
-  icon,
-  tint,
   testId,
 }: {
   title?: string;
@@ -36,16 +33,8 @@ export function Section({
   }
   return (
     <section className={className} data-testid={testId}>
-      {title && (
-        <header className="mb-2.5 flex items-center gap-2.5 px-1">
-          {icon && (
-            <IconTile tint={tint ?? 'var(--ss-accent)'} size={30}>
-              {icon}
-            </IconTile>
-          )}
-          <h3 className="title text-[15.5px]">{title}</h3>
-        </header>
-      )}
+      {/* Schlichte Gruppen-Überschrift wie in den System-Einstellungen – ohne farbige Kachel */}
+      {title && <h3 className="list-group-title">{title}</h3>}
       <div className="card settings-card settings-card--app rounded-[var(--radius-card)]">{children}</div>
       {hint && <p className="list-group-footer">{hint}</p>}
     </section>

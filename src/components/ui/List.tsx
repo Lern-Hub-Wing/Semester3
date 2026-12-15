@@ -20,6 +20,8 @@ export function ListGroup({ title, footer, children, className = '' }: { title?:
 
 interface RowProps {
   icon?: ReactNode;
+  /** Symbol ohne farbige Kachel, schlicht in Grau (App-Einstellungen) */
+  plain?: boolean;
   /** Farbe des Symbolhintergrunds (Standard: Akzent) */
   tint?: string;
   label: ReactNode;
@@ -32,37 +34,44 @@ interface RowProps {
   to?: string;
   onClick?: () => void;
   danger?: boolean;
+  /** Text in Akzentfarbe (z. B. „Auf allen Geräten abmelden“) */
+  accent?: boolean;
+  /** Beschriftung mittig, ohne Pfeil (z. B. „Abmelden“ am Ende der Liste) */
+  center?: boolean;
+  disabled?: boolean;
   /** hervorgehoben (z. B. gewählte Kategorie in der Seitenliste) */
   active?: boolean;
   testId?: string;
 }
 
 /** Eine Zeile: als Link (`to`), als Knopf (`onClick`) oder als reine Anzeige mit eigenem Bedienelement. */
-export function ListRow({ icon, tint, label, sub, value, trailing, to, onClick, danger, active, testId }: RowProps) {
+export function ListRow({ icon, plain, tint, label, sub, value, trailing, to, onClick, danger, accent, center, disabled, active, testId }: RowProps) {
+  const tone = danger ? 'text-danger' : accent ? 'text-accent' : '';
   const body = (
     <>
       {icon && (
-        <span className="list-row-icon" style={tint ? ({ '--row-tint': tint } as React.CSSProperties) : undefined} aria-hidden>
+        <span className={`list-row-icon ${plain ? 'list-row-icon--plain' : ''}`} style={tint && !plain ? ({ '--row-tint': tint } as React.CSSProperties) : undefined} aria-hidden>
           {icon}
         </span>
       )}
-      <span className="min-w-0 flex-1">
-        <span className={`block text-[15px] font-medium leading-snug [overflow-wrap:anywhere] ${danger ? 'text-danger' : ''}`} lang="de" style={{ hyphens: 'auto' }}>
+      <span className={`min-w-0 flex-1 ${center ? 'text-center' : ''}`}>
+        <span className={`block text-[15px] font-medium leading-snug [overflow-wrap:anywhere] ${tone}`} lang="de" style={{ hyphens: 'auto' }}>
           {label}
         </span>
         {sub && <span className="mt-0.5 block text-[12.5px] leading-snug text-muted">{sub}</span>}
       </span>
       {trailing ?? (
         <>
-          {value !== undefined && <span className="num max-w-[45%] shrink-0 truncate text-right text-[13.5px] text-muted">{value}</span>}
-          {(to || onClick) && <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />}
+          {value !== undefined && <span className="num max-w-[45%] shrink-0 truncate text-right text-[14px] text-muted">{value}</span>}
+          {(to || onClick) && !center && !danger && !accent && <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />}
         </>
       )}
     </>
   );
+  const cls = `list-row ${icon ? (plain ? 'list-row--plain' : '') : 'list-row--noicon'}`;
   if (to)
     return (
-      <Link to={to} className={`list-row list-row--action ${active ? 'list-row--active' : ''}`} aria-current={active ? 'page' : undefined} data-testid={testId} onClick={() => haptic('tap')}>
+      <Link to={to} className={`${cls} list-row--action ${active ? 'list-row--active' : ''}`} aria-current={active ? 'page' : undefined} data-testid={testId} onClick={() => haptic('tap')}>
         {body}
       </Link>
     );
@@ -70,8 +79,9 @@ export function ListRow({ icon, tint, label, sub, value, trailing, to, onClick, 
     return (
       <button
         type="button"
-        className="list-row list-row--action"
+        className={`${cls} list-row--action disabled:opacity-50`}
         data-testid={testId}
+        disabled={disabled}
         onClick={() => {
           haptic('tap');
           onClick();
@@ -81,7 +91,7 @@ export function ListRow({ icon, tint, label, sub, value, trailing, to, onClick, 
       </button>
     );
   return (
-    <div className="list-row" data-testid={testId}>
+    <div className={cls} data-testid={testId}>
       {body}
     </div>
   );

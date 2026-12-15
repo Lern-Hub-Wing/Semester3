@@ -2,12 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { EXTRA_MOTION } from '../lib/motionFlags';
 import { ACCENTS } from '../lib/accents';
 import {
-  Archive, ArrowDown, ChartLine, Sparkles, Timer, Clock3, Hand, CloudSun, Crown, Rocket, Scale, Search, Ticket, UserRound, Pencil, Bell, BellRing, ArrowLeft, BookOpen, ArrowUp, CircleDot, Download, History, Info, Monitor, Moon, Music2, Palette, Plus, RotateCcw, ShieldAlert, Sun, Trash2, Upload, UserMinus, Users, LifeBuoy, ShieldCheck,
+  Archive, ArrowDown, ChartLine, ChevronRight, Sparkles, Timer, Clock3, Hand, CloudSun, Crown, Rocket, Scale, Search, Ticket, UserRound, Pencil, Bell, BellRing, ArrowLeft, BookOpen, ArrowUp, CircleDot, Download, History, Info, Monitor, Moon, Music2, Palette, Plus, RotateCcw, ShieldAlert, Sun, Trash2, Upload, UserMinus, Users, LifeBuoy, ShieldCheck,
 } from 'lucide-react';
 import type { Member, Module } from '../lib/types';
 import { config, LIMITS } from '../lib/config';
 import { validateImport, type ValidationResult } from '../lib/backup';
 import { Link, navigate } from '../lib/router';
+import { haptic } from '../lib/haptics';
+import { FOCUS_PRESETS } from '../lib/focus';
+import { useFocus } from '../store/focus';
+import { useCurrentMember } from '../store/derived';
+import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { startStudyMode } from '../lib/studyModeStart';
 import { appUrl } from '../app/account';
 import { isHapticsSupported } from '../lib/haptics';
@@ -23,7 +28,7 @@ import { PageHeader, QuickAction } from '../components/layout/AppShell';
 import { ListGroup, ListRow } from '../components/ui/List';
 import { ProfileCard } from '../components/layout/ProfileCard';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { NotificationSettings } from './NotificationSettings';
+import { AppNotificationSection, NotificationSettings } from './NotificationSettings';
 import { initPush, usePush } from '../store/push';
 import { useMusic } from '../store/music';
 import { Button } from '../components/ui/Button';
@@ -41,7 +46,7 @@ import { IconTile } from '../components/ui/Card';
 import { IS_APP } from '../lib/edition';
 import { WeatherSettings } from '../components/weather/WeatherSettings';
 import { AccountSection, GroupSection, PlusSection } from '../app/AccountSettings';
-import { useAccount } from '../app/account';
+import { signOut, useAccount } from '../app/account';
 import { myPlanLabel } from '../app/api';
 import { AREA_TINT, TINT } from '../lib/tints';
 import { useTrashCount } from '../store/trash';
@@ -55,10 +60,11 @@ import { MoveToAppSection } from './settings/MoveToApp';
 const SECTIONS = {
   konto: { title: 'Konto', render: () => <AccountSection /> },
   gruppe: { title: 'Lerngruppe', render: () => <GroupSection /> },
-  plus: { title: 'Tarif & Abo', render: () => <PlusSection /> },
+  plus: { title: 'StudySpace Plus', render: () => <PlusSection /> },
   code: { title: 'Code einlösen', render: () => <RedeemSection /> },
-  darstellung: { title: 'Darstellung & Bedienung', render: () => <Appearance /> },
-  fokus: { title: 'Uhr & Fokus', render: () => <ClockSettings /> },
+  benachrichtigungen: { title: 'Benachrichtigungen', render: () => <AppNotificationSection /> },
+  darstellung: { title: IS_APP ? 'Darstellung' : 'Darstellung & Bedienung', render: () => (IS_APP ? <AppAppearance /> : <Appearance />) },
+  fokus: { title: IS_APP ? 'Fokus & Uhr' : 'Uhr & Fokus', render: () => <ClockSettings /> },
   wetter: { title: 'Wetter', render: () => <WeatherSettings /> },
   personen: { title: 'Personen', render: () => <People /> },
   faecher: { title: 'Fächer', render: () => <ModulesSection /> },
@@ -75,6 +81,7 @@ const SECTION_META: Record<SectionKey, { icon: ReactNode; tint: string; desc: st
   gruppe: { icon: <Users />, tint: AREA_TINT.group, desc: 'Mitglieder, Einladungen und deine Lernbereiche.' },
   plus: { icon: <Crown />, tint: AREA_TINT.plan_billing, desc: 'Dein Zugang, Laufzeit und was enthalten ist.' },
   code: { icon: <Ticket />, tint: TINT.teal, desc: 'Einladung zu einer Lerngruppe oder Tarif-Code einlösen.' },
+  benachrichtigungen: { icon: <Bell />, tint: AREA_TINT.notifications, desc: 'Erinnerungen und Ruhezeit.' },
   darstellung: { icon: <Palette />, tint: AREA_TINT.appearance, desc: 'Aussehen, Bewegung, Klänge – nur auf diesem Gerät.' },
   fokus: { icon: <Clock3 />, tint: AREA_TINT.focus, desc: 'Ein Design für Fokus, Lernmodus und Hausaufgaben-Zähler.' },
   wetter: { icon: <CloudSun />, tint: TINT.blue, desc: 'Wetter im Hintergrund – nur auf diesem Gerät.' },
@@ -102,18 +109,22 @@ function AppSectionHeader({ k, as: Tag = 'h1' }: { k: SectionKey; as?: 'h1' | 'h
 }
 /** Bisherige Seite: ohne Konto/Gruppe/Plus. App: ohne Personen (kommen per Einladung) und ohne Import. */
 const AVAILABLE: SectionKey[] = IS_APP
-  ? ['konto', 'gruppe', 'plus', 'code', 'faecher', 'darstellung', 'fokus', 'wetter', 'daten', 'rechtliches', 'info']
+  ? ['konto', 'gruppe', 'plus', 'code', 'benachrichtigungen', 'faecher', 'darstellung', 'fokus', 'wetter', 'daten', 'rechtliches', 'info']
   : ['darstellung', 'fokus', 'wetter', 'personen', 'faecher', 'daten', 'umzug', 'info'];
 const isSection = (k: string | undefined): k is SectionKey => !!k && (AVAILABLE as string[]).includes(k);
+/** App: Unterseiten, die zu einer anderen Seite gehören (Zurück führt dorthin) */
+const PARENT: Partial<Record<SectionKey, SectionKey>> = IS_APP ? { code: 'plus' } : {};
 
 /**
  * Einstellungen: ruhige Übersicht als gruppierte Liste; jede Kategorie ist
  * eine eigene Seite. Auf großen Bildschirmen steht die Liste links und die
  * gewählte Kategorie rechts daneben.
+ * App: wie die System-Einstellungen von iOS/Android – Suche oben, Profilzeile,
+ * schlichte Zeilen mit dem aktuellen Wert, eine Überschrift je Unterseite.
  */
 export function Settings({ section }: { section?: string }) {
   const wide = useMediaQuery('(min-width: 1024px)');
-  if (section === 'benachrichtigungen') return <NotificationSettings />;
+  if (section === 'benachrichtigungen' && !IS_APP) return <NotificationSettings />;
   const key = isSection(section) ? section : null;
 
   if (!wide) {
@@ -121,15 +132,22 @@ export function Settings({ section }: { section?: string }) {
       return (
         <div>
           <PageHeader title="Einstellungen" />
-          <SettingsNav areas />
+          <SettingsNav areas={!IS_APP} />
         </div>
       );
+    const parent = PARENT[key];
     return (
       <div data-testid={`settings-${key}`}>
-        <Link to="/einstellungen" className="mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
-          <ArrowLeft className="size-4" aria-hidden /> Einstellungen
+        <Link to={parent ? `/einstellungen/${parent}` : '/einstellungen'} className="mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
+          <ArrowLeft className="size-4" aria-hidden /> {parent ? SECTIONS[parent].title : 'Einstellungen'}
         </Link>
-        <AppSectionHeader k={key} />
+        {IS_APP ? (
+          <h1 className="display mb-5 text-[30px] leading-tight" data-testid="settings-section-header">
+            {SECTIONS[key].title}
+          </h1>
+        ) : (
+          <AppSectionHeader k={key} />
+        )}
         {SECTIONS[key].render()}
       </div>
     );
@@ -157,7 +175,13 @@ function WideSettings({ active }: { active: SectionKey }) {
           <SettingsNav active={active} />
         </div>
         <div key={active} className="unfold" data-testid={`settings-${active}`}>
-          <AppSectionHeader k={active} as="h2" />
+          {IS_APP ? (
+            <h2 className="title mb-5 text-[24px] leading-tight" data-testid="settings-section-header">
+              {SECTIONS[active].title}
+            </h2>
+          ) : (
+            <AppSectionHeader k={active} as="h2" />
+          )}
           {SECTIONS[active].render()}
         </div>
       </div>
@@ -178,7 +202,8 @@ const PUSH_LABEL: Record<string, string> = {
 
 interface NavRow {
   icon: ReactNode;
-  tint: string;
+  /** Kachelfarbe (nur bisherige Seite; die App zeigt schlichte Symbole) */
+  tint?: string;
   label: string;
   value?: ReactNode;
   to: string;
@@ -188,6 +213,8 @@ interface NavRow {
   keywords: string;
   /** statt Link: eigene Aktion (z. B. Admin-Panel unter /app/admin/) */
   onClick?: () => void;
+  /** nur in den Suchergebnissen (z. B. Konto – sonst steht dafür die Profilzeile oben) */
+  searchOnly?: boolean;
 }
 interface NavGroup {
   title?: string;
@@ -198,32 +225,49 @@ interface NavGroup {
 function SettingsNav({ active, areas = false }: { active?: SectionKey; areas?: boolean }) {
   const groups = useNavGroups(active);
   const [query, setQuery] = useState('');
+  const [confirmOut, setConfirmOut] = useState(false);
   const q = query.trim().toLowerCase();
-  const filtered = q ? groups.map((g) => ({ ...g, rows: g.rows.filter((r) => `${r.label} ${r.keywords}`.toLowerCase().includes(q)) })).filter((g) => g.rows.length > 0) : groups;
+  const filtered = (q ? groups.map((g) => ({ ...g, rows: g.rows.filter((r) => `${r.label} ${r.keywords}`.toLowerCase().includes(q)) })) : groups.map((g) => ({ ...g, rows: g.rows.filter((r) => !r.searchOnly) }))).filter(
+    (g) => g.rows.length > 0,
+  );
+  const search = (
+    <label className="settings-search relative block">
+      <span className="sr-only">Einstellungen durchsuchen</span>
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={IS_APP ? 'Suchen' : 'Suchen, z. B. „Uhr“ oder „Wetter“'}
+        className="h-11 w-full rounded-2xl border border-line bg-[var(--ss-card)] pl-10 pr-3 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ss-accent)]"
+        data-testid="settings-search"
+        enterKeyHint="search"
+      />
+    </label>
+  );
   return (
     <nav aria-label="Einstellungen" className="rise-list flex flex-col gap-5" data-testid="settings-nav">
-      <ProfileCard />
+      {IS_APP ? search : <ProfileCard />}
+      {IS_APP && !q && <AccountRow active={active === 'konto'} />}
       {areas && !q && <SettingsAreas />}
-      <label className="settings-search relative block">
-        <span className="sr-only">Einstellungen durchsuchen</span>
-        <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Suchen, z. B. „Uhr“ oder „Wetter“"
-          className="h-11 w-full rounded-2xl border border-line bg-[var(--ss-card)] pl-10 pr-3 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-[var(--ss-accent)]"
-          data-testid="settings-search"
-          enterKeyHint="search"
-        />
-      </label>
+      {!IS_APP && search}
       {filtered.map((g, i) => (
         <ListGroup key={g.title ?? i} title={g.title}>
           {g.rows.map((r) => (
-            <ListRow key={r.to} icon={r.icon} tint={r.tint} label={r.label} value={r.value} to={r.onClick ? undefined : r.to} onClick={r.onClick} active={r.active} testId={r.testId} />
+            <ListRow key={r.to} icon={r.icon} plain={IS_APP} tint={r.tint} label={r.label} value={r.value} to={r.onClick ? undefined : r.to} onClick={r.onClick} active={r.active} testId={r.testId} />
           ))}
         </ListGroup>
       ))}
+      {IS_APP && !q && (
+        <ListGroup>
+          <ListRow label="Abmelden" accent center onClick={() => setConfirmOut(true)} testId="sign-out" />
+        </ListGroup>
+      )}
+      {IS_APP && (
+        <ConfirmDialog open={confirmOut} onClose={() => setConfirmOut(false)} title="Abmelden?" confirmLabel="Abmelden" tone="primary" onConfirm={() => void signOut()} testId="sign-out-confirm">
+          Deine Daten bleiben gespeichert. Du kannst dich jederzeit wieder anmelden.
+        </ConfirmDialog>
+      )}
       {q && filtered.length === 0 && (
         <p className="px-1 text-[14px] text-muted" data-testid="settings-search-empty">
           Nichts gefunden zu „{query.trim()}“.
@@ -260,6 +304,34 @@ function SettingsAreas() {
   );
 }
 
+/** App: Profilzeile oben in den Einstellungen – führt zum Konto (wie die Apple-ID-Zeile in iOS) */
+function AccountRow({ active }: { active?: boolean }) {
+  const member = useCurrentMember();
+  const me = useAccount((s) => s.me);
+  const email = useAccount((s) => s.session?.user.email);
+  const name = member?.name ?? me?.display_name ?? '';
+  return (
+    <div className="list-group">
+      <Link
+        to="/einstellungen/konto"
+        className={`list-row list-row--action !min-h-[76px] !gap-3.5 ${active ? 'list-row--active' : ''}`}
+        aria-current={active ? 'page' : undefined}
+        data-testid="settings-account"
+        onClick={() => haptic('tap')}
+      >
+        <Avatar name={name} color={member?.color ?? 'var(--ss-accent)'} size={52} ring />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[17px] font-semibold leading-tight">{name}</span>
+          <span className="mt-0.5 block truncate text-[13.5px] text-muted">{email}</span>
+        </span>
+        <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
+      </Link>
+    </div>
+  );
+}
+
+const PRESET_LABEL: Record<string, string> = Object.fromEntries([...FOCUS_PRESETS.map((p) => [p.id, p.label]), ['custom', 'Individuell']]);
+
 function useNavGroups(active?: SectionKey): NavGroup[] {
   const phase = usePush((s) => s.phase);
   const theme = usePrefs((s) => s.theme);
@@ -271,6 +343,7 @@ function useNavGroups(active?: SectionKey): NavGroup[] {
   const weatherMode = useWeather((s) => s.mode);
   const me = useAccount((s) => s.me);
   const email = useAccount((s) => s.session?.user.email);
+  const focusPreset = useFocus((s) => (s.settings.preset.startsWith('saved:') ? s.settings.saved.find((p) => `saved:${p.id}` === s.settings.preset)?.name : PRESET_LABEL[s.settings.preset]));
   useEffect(() => {
     void initPush();
   }, []);
@@ -279,13 +352,13 @@ function useNavGroups(active?: SectionKey): NavGroup[] {
   const solo = group?.kind === 'solo';
 
   const device: NavRow[] = [
-    { icon: phase === 'on' ? <BellRing /> : <Bell />, tint: phase === 'on' ? TINT.teal : AREA_TINT.notifications, label: 'Benachrichtigungen', value: PUSH_LABEL[phase], to: '/einstellungen/benachrichtigungen', testId: 'settings-push', keywords: 'push mitteilung erinnerung ruhezeit' },
-    { icon: <Palette />, tint: AREA_TINT.appearance, label: 'Darstellung & Bedienung', value: theme === 'system' ? 'System' : theme === 'dark' ? 'Dunkel' : 'Hell', ...sec('darstellung'), keywords: 'hell dunkel theme design farbe akzent akzentfarbe lila graphit schwarz weiß animation animationen übergänge bewegung transparenz kompakt klänge ton haptik vibration fortschritt' },
-    { icon: <Clock3 />, tint: AREA_TINT.focus, label: 'Uhr & Fokus', ...sec('fokus'), testId: 'settings-clock', keywords: 'uhr schrift farbe hintergrund pomodoro timer lernmodus vollbild hausaufgaben zähler design kontrast' },
+    { icon: phase === 'on' ? <BellRing /> : <Bell />, tint: phase === 'on' ? TINT.teal : AREA_TINT.notifications, label: 'Benachrichtigungen', value: PUSH_LABEL[phase], ...(IS_APP ? sec('benachrichtigungen') : { to: '/einstellungen/benachrichtigungen' }), testId: 'settings-push', keywords: 'push mitteilung erinnerung ruhezeit' },
+    { icon: <Palette />, tint: AREA_TINT.appearance, label: IS_APP ? 'Darstellung' : 'Darstellung & Bedienung', value: theme === 'system' ? 'System' : theme === 'dark' ? 'Dunkel' : 'Hell', ...sec('darstellung'), testId: 'settings-appearance', keywords: 'hell dunkel theme design farbe akzent akzentfarbe lila graphit schwarz weiß animation animationen übergänge bewegung transparenz kompakt klänge ton haptik vibration fortschritt' },
+    { icon: <Clock3 />, tint: AREA_TINT.focus, label: IS_APP ? 'Fokus & Uhr' : 'Uhr & Fokus', value: IS_APP ? focusPreset : undefined, ...sec('fokus'), testId: 'settings-clock', keywords: 'uhr schrift farbe hintergrund pomodoro timer lernmodus vollbild hausaufgaben zähler design kontrast rhythmus' },
     { icon: <CloudSun />, tint: TINT.blue, label: 'Wetter', value: weatherMode === 'auto' ? 'Automatisch' : weatherMode === 'off' ? 'Aus' : 'Fest', ...sec('wetter'), keywords: 'regen schnee sonne gewitter standort hintergrund' },
   ];
-  const music: NavRow = { icon: <Music2 />, tint: AREA_TINT.music, label: 'Musik-Bibliothek', value: musicAvailable === false ? 'nicht eingerichtet' : `${tracks} Titel`, to: '/musik', testId: 'settings-music', keywords: 'lofi youtube lieder' };
-  const subjects: NavRow = { icon: <BookOpen />, tint: AREA_TINT.subjects, label: 'Fächer verwalten', value: modules.length, ...sec('faecher'), keywords: 'module reihenfolge farbe archiv' };
+  const music: NavRow = { icon: <Music2 />, tint: AREA_TINT.music, label: IS_APP ? 'Musik' : 'Musik-Bibliothek', value: musicAvailable === false ? 'nicht eingerichtet' : `${tracks} Titel`, to: '/musik', testId: 'settings-music', keywords: 'lofi youtube lieder' };
+  const subjects: NavRow = { icon: <BookOpen />, tint: AREA_TINT.subjects, label: IS_APP ? 'Fächer' : 'Fächer verwalten', value: modules.length, ...sec('faecher'), testId: 'settings-subjects', keywords: 'module reihenfolge farbe archiv prüfungen' };
   const trash: NavRow = { icon: <Trash2 />, tint: AREA_TINT.trash, label: 'Papierkorb', value: trashCount || undefined, to: '/papierkorb', testId: 'settings-trash', keywords: 'gelöscht wiederherstellen' };
   const history: NavRow = { icon: <History />, tint: AREA_TINT.history, label: 'Änderungsverlauf', to: '/verlauf', keywords: 'aktivität protokoll' };
   const about: NavRow = { icon: <Info />, tint: AREA_TINT.info, label: 'Über StudySpace', value: config.version, ...sec('info'), keywords: 'version verbindung' };
@@ -293,19 +366,17 @@ function useNavGroups(active?: SectionKey): NavGroup[] {
   if (IS_APP)
     return [
       {
-        title: 'Konto',
         rows: [
-          { icon: <UserRound />, tint: AREA_TINT.account, label: 'Konto', value: email, ...sec('konto'), testId: 'settings-account', keywords: 'name e-mail passwort anmeldung abmelden löschen angemeldet bleiben' },
+          { icon: <UserRound />, label: 'Konto', value: email, ...sec('konto'), searchOnly: true, keywords: 'name e-mail passwort anmeldung abmelden löschen profil' },
           { icon: <Users />, tint: AREA_TINT.group, label: solo ? 'Lernbereich & Gruppen' : 'Lerngruppe', value: solo ? undefined : group?.name, ...sec('gruppe'), testId: 'settings-group', keywords: 'mitglieder einladen einladungscode beitreten verlassen' },
-          { icon: <Crown />, tint: AREA_TINT.plan_billing, label: 'Tarif & Abo', value: me ? myPlanLabel(me) : undefined, ...sec('plus'), testId: 'settings-plus', keywords: 'solo gruppe kaufen kündigen preis' },
-          { icon: <Ticket />, tint: TINT.teal, label: 'Code einlösen', ...sec('code'), testId: 'settings-code', keywords: 'gutschein einladung tarif freischalten' },
+          { icon: <Crown />, tint: AREA_TINT.plan_billing, label: 'StudySpace Plus', value: me ? myPlanLabel(me) : undefined, to: '/einstellungen/plus', active: active === 'plus' || active === 'code', testId: 'settings-plus', keywords: 'tarif abo solo gruppe kaufen kündigen preis' },
+          { icon: <Ticket />, label: 'Code einlösen', ...sec('code'), searchOnly: true, keywords: 'gutschein einladung tarif freischalten' },
         ],
       },
+      { title: 'Allgemein', rows: device },
       { title: 'Lernen', rows: [subjects, music] },
-      { title: 'Dieses Gerät', rows: device },
       { title: 'Daten', rows: [{ icon: <Download />, tint: AREA_TINT.export, label: 'Daten exportieren', ...sec('daten'), testId: 'settings-export', keywords: 'sicherung download json' }, trash, history] },
       {
-        title: 'Hilfe & Rechtliches',
         rows: [
           { icon: <LifeBuoy />, tint: AREA_TINT.help, label: 'Hilfe & Feedback', to: '/hilfe', testId: 'settings-help', keywords: 'support fehler frage' },
           { icon: <Scale />, tint: TINT.gray, label: 'Rechtliches', ...sec('rechtliches'), testId: 'settings-legal', keywords: 'agb nutzungsbedingungen datenschutz impressum widerruf vertrag' },
@@ -423,6 +494,97 @@ function Appearance() {
         </Row>
       )}
     </Section>
+    </div>
+  );
+}
+
+const THEMES = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Hell' },
+  { value: 'dark', label: 'Dunkel' },
+] as const;
+
+/** App: Darstellung wie in den System-Einstellungen – Vorschaubilder statt Erklärtexten */
+function AppAppearance() {
+  const prefs = usePrefs();
+  return (
+    <div className="flex flex-col gap-6" data-testid="appearance-section">
+      <div className="list-group">
+        <div role="radiogroup" aria-label="Darstellung" className="grid grid-cols-3 gap-1 px-2 py-4" data-testid="theme-picker">
+          {THEMES.map((t) => (
+            <button key={t.value} type="button" role="radio" aria-checked={prefs.theme === t.value} onClick={() => prefs.set({ theme: t.value })} className="flex flex-col items-center gap-2 rounded-2xl py-1 text-[14px] font-medium">
+              <span className={`theme-thumb theme-thumb--${t.value}`} aria-hidden>
+                <i />
+                <i />
+                <i />
+                <i />
+              </span>
+              {t.label}
+              <span className={`theme-radio ${prefs.theme === t.value ? 'theme-radio--on' : ''}`} aria-hidden />
+            </button>
+          ))}
+        </div>
+      </div>
+      <ListGroup>
+        <ListRow
+          label="Akzentfarbe"
+          trailing={
+            <div role="radiogroup" aria-label="Akzentfarbe" className="flex shrink-0 gap-3 pr-1" data-testid="accent-picker">
+              {ACCENTS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={prefs.accent === a.id}
+                  aria-label={a.label}
+                  title={a.label}
+                  onClick={() => prefs.set({ accent: a.id })}
+                  className={`size-8 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.1)] ${prefs.accent === a.id ? 'ring-2 ring-[var(--ss-accent)] ring-offset-2 ring-offset-[var(--ss-surface)]' : ''}`}
+                  style={{ background: `linear-gradient(135deg, ${a.swatch[0]} 0 50%, ${a.swatch[1]} 50% 100%)` }}
+                />
+              ))}
+            </div>
+          }
+        />
+        <ListRow
+          label="Fortschritt als"
+          trailing={
+            <Segmented
+              size="sm"
+              label="Fortschrittsanzeige"
+              value={prefs.progressStyle}
+              onChange={(progressStyle) => prefs.set({ progressStyle })}
+              options={[
+                { value: 'ring', label: 'Kreise' },
+                { value: 'bar', label: 'Balken' },
+              ]}
+            />
+          }
+        />
+      </ListGroup>
+      <ListGroup title="Bewegung">
+        <div className="list-row list-row--noicon flex-col !items-stretch !gap-2.5 !py-3">
+          <span className="text-[15px] font-medium">Animationen</span>
+          {/* „Reduziert“ schaltet auch die Extra-Animationen ab; „System“ folgt „Bewegung reduzieren“ des Geräts */}
+          <Segmented
+            size="sm"
+            className="w-full"
+            label="Animationen"
+            value={prefs.motion}
+            onChange={(motion) => prefs.set({ motion, extraMotion: motion !== 'reduced' })}
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'reduced', label: 'Reduziert' },
+              { value: 'full', label: 'Voll' },
+            ]}
+          />
+        </div>
+        <ListRow label="Kompakte Ansicht" trailing={<Switch label="Kompakte Ansicht" checked={prefs.compact} onChange={(compact) => prefs.set({ compact })} />} />
+      </ListGroup>
+      <ListGroup title="Töne & Haptik" footer="Gilt nur für dieses Gerät.">
+        <ListRow label="Klänge" trailing={<Switch label="Klänge" checked={prefs.sounds} onChange={(sounds) => prefs.set({ sounds })} />} />
+        {isHapticsSupported() && <ListRow label="Haptik" trailing={<Switch label="Haptisches Feedback" checked={prefs.haptics} onChange={(haptics) => prefs.set({ haptics })} />} />}
+      </ListGroup>
     </div>
   );
 }
@@ -577,7 +739,7 @@ function ModulesSection() {
     void reorderModules(ids);
   };
   return (
-    <Section title="Fächer" icon={<BookOpen />} tint={TINT.violet} hint="Reihenfolge und Farben gelten für alle. Archivierte Fächer zählen nicht zum Fortschritt und lassen sich jederzeit wiederherstellen.">
+    <Section hint="Reihenfolge und Farben gelten für alle. Archivierte Fächer zählen nicht zum Fortschritt und lassen sich jederzeit wiederherstellen.">
       <ul className="-my-1 flex flex-col">
         {modules.map((m, i) => (
           <li key={m.id} className="flex min-h-[56px] items-center gap-3 border-t border-line py-2 first:border-t-0" data-testid="settings-subject">
@@ -806,12 +968,9 @@ function AppGeneral() {
 function AppDataSection() {
   const [busy, setBusy] = useState(false);
   return (
-    <Section title="Export" icon={<Download />} tint={TINT.blue} hint="Die Datei enthält alle Inhalte dieser Lerngruppe bzw. deines Lernbereichs, deine Haken und Fokuszeiten sowie deine Kontoangaben – lesbar als JSON.">
+    <Section hint="Die Datei enthält alle Inhalte dieser Lerngruppe bzw. deines Lernbereichs, deine Haken und Fokuszeiten sowie deine Kontoangaben – lesbar als JSON.">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" data-testid="export-section">
-        <div>
-          <p className="text-[14.5px] font-medium">Daten exportieren</p>
-          <p className="text-[12.5px] text-muted">Als Sicherung oder zum Mitnehmen.</p>
-        </div>
+        <p className="text-[14.5px] font-medium">Als Sicherung oder zum Mitnehmen</p>
         <Button
           variant="primary"
           icon={<Download className="size-4" />}

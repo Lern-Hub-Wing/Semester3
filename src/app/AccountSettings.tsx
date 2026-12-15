@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Check, Copy, Crown, Gauge, KeyRound, LifeBuoy, ListChecks, LogOut, Mail, RefreshCw, Send, Share2, ShieldCheck, Trash2, UserMinus, UserRound, Users, UsersRound } from 'lucide-react';
+import { ArrowLeftRight, Check, CircleX, Copy, Crown, Gauge, KeyRound, LogOut, RefreshCw, Send, Share2, Ticket, Trash2, UserMinus, Users, UsersRound } from 'lucide-react';
 import { sendTestMail } from './mailTest';
 import { TINT } from '../lib/tints';
 import { getSupabase } from '../lib/supabase';
@@ -12,9 +12,10 @@ import { Modal } from '../components/ui/Modal';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Avatar } from '../components/ui/Avatar';
 import { Row, Section } from '../components/ui/SettingsCard';
+import { ListGroup, ListRow } from '../components/ui/List';
+import { useCurrentMember } from '../store/derived';
 import { api, daysLeft, formatCode, GROUP_LIMITS, isValidCode, myPlanLabel, normalizeCode, passwordProblem, PLAN_NAMES, plusLabel, type GroupMember, type Usage } from './api';
 import { PlanCheckout } from './PlanCheckout';
-import { startTour } from './Tour';
 import { Link } from '../lib/router';
 import { describeAuthError, inviteLink, refreshMe, reloadIntoGroup, signOut, updatePassword, useAccount } from './account';
 
@@ -58,19 +59,22 @@ function ConfirmTyped({
 
 export function AccountSection() {
   const me = useAccount((s) => s.me);
+  const member = useCurrentMember();
   const session = useAccount((s) => s.session);
   const user = session?.user;
   const providers = (user?.app_metadata?.providers as string[] | undefined) ?? [user?.app_metadata?.provider ?? 'email'];
   const hasPassword = providers.includes('email');
   const [name, setName] = useState(me?.display_name ?? '');
+  const [nameOpen, setNameOpen] = useState(false);
   const [pw, setPw] = useState('');
   const [pwOpen, setPwOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const { busy, run } = useAction();
   const providerNames = providers.map((p) => (p === 'email' ? 'E-Mail & Passwort' : p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : p)).join(', ');
+  const displayName = me?.display_name ?? member?.name ?? '';
 
   const saveName = () =>
-    void run(
+    run(
       'name',
       async () => {
         await api.setDisplayName(sb(), name.trim());
@@ -81,64 +85,70 @@ export function AccountSection() {
     );
 
   return (
-    <div className="flex flex-col gap-5" data-testid="account-section">
-      <Section title="Profil" icon={<UserRound />} tint={TINT.indigo} hint="Dein Name ist für alle in deinen Lerngruppen sichtbar.">
-        <Row label="Name">
-          <div className="flex items-center gap-2">
-            <input className="field w-full sm:w-56" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} aria-label="Name" />
-            <Button size="sm" variant="primary" loading={busy === 'name'} disabled={!name.trim() || name.trim() === me?.display_name} onClick={saveName}>
+    <div className="flex flex-col gap-6" data-testid="account-section">
+      <div className="flex flex-col items-center pt-1 text-center">
+        <Avatar name={displayName} color={member?.color ?? 'var(--ss-accent)'} size={76} ring />
+        <p className="mt-3 text-[20px] font-semibold leading-tight">{displayName}</p>
+        <p className="mt-0.5 text-[14px] text-muted [overflow-wrap:anywhere]">{user?.email}</p>
+      </div>
+
+      <ListGroup footer="Dein Name ist für alle in deinen Lerngruppen sichtbar.">
+        <ListRow label="Name" value={displayName} onClick={() => (setName(displayName), setNameOpen(true))} testId="account-name" />
+        <ListRow label="E-Mail" value={<span data-testid="account-email">{user?.email ?? '–'}</span>} />
+        <ListRow label="Anmeldung" value={providerNames} />
+      </ListGroup>
+
+      {hasPassword && (
+        <ListGroup>
+          <ListRow plain icon={<KeyRound />} label="Passwort ändern" onClick={() => (setPw(''), setPwOpen(true))} testId="account-password" />
+        </ListGroup>
+      )}
+
+      <ListGroup footer="Beendet die Anmeldung auf allen Geräten, auch auf diesem.">
+        <ListRow label="Auf allen Geräten abmelden" accent onClick={() => void signOut('global')} testId="sign-out-everywhere" />
+      </ListGroup>
+
+      {/* Werkzeug für Admins: so sehen unsere E-Mails aus. Normale Nutzer sehen es nicht. */}
+      {me?.is_admin && (
+        <Section title="E-Mail testen (nur Admins)" hint="Schickt eine Beispiel-E-Mail „Dein Anmeldecode“ an deine Adresse.">
+          <Row stacked label="An deine Adresse">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <TextField label="E-Mail-Adresse" value={user?.email ?? ''} readOnly className="flex-1" data-testid="mail-test-to" />
+              <Button variant="glass" icon={<Send className="size-4" />} loading={busy === 'mail'} disabled={!user?.email} onClick={() => void run('mail', async () => void (await sendTestMail(sb(), user?.email ?? '')), `Test-E-Mail an ${user?.email} verschickt`)} data-testid="mail-test-send">
+                Senden
+              </Button>
+            </div>
+          </Row>
+        </Section>
+      )}
+
+      <ListGroup
+        footer={
+          me?.is_admin
+            ? 'Admin-Konten lassen sich hier nicht löschen.'
+            : 'Löscht dein Konto endgültig. Eigene Lerngruppen ohne weitere Mitglieder werden mitgelöscht; sonst übernimmt das am längsten dabei gewesene Mitglied.'
+        }
+      >
+        <ListRow label="Konto löschen" danger disabled={me?.is_admin} onClick={() => setDeleteOpen(true)} testId="account-delete" />
+      </ListGroup>
+
+      <Modal
+        open={nameOpen}
+        onClose={() => setNameOpen(false)}
+        title="Name ändern"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setNameOpen(false)}>
+              Abbrechen
+            </Button>
+            <Button variant="primary" loading={busy === 'name'} disabled={!name.trim() || name.trim() === me?.display_name} onClick={() => void saveName().then((ok) => ok && setNameOpen(false))} data-testid="account-name-save">
               Sichern
             </Button>
-          </div>
-        </Row>
-        <Row label="E-Mail">
-          <span className="text-[14px] text-muted [overflow-wrap:anywhere]" data-testid="account-email">
-            {user?.email ?? '–'}
-          </span>
-        </Row>
-        <Row label="Anmeldung über">
-          <span className="text-[14px] text-muted">{providerNames}</span>
-        </Row>
-      </Section>
-
-      <Section title="Anmeldung & Sicherheit" icon={<ShieldCheck />} tint={TINT.teal}>
-        {hasPassword && (
-          <Row label="Passwort" hint="Ändern, ohne dich abzumelden.">
-            <Button size="sm" icon={<KeyRound className="size-4" />} onClick={() => (setPw(''), setPwOpen(true))}>
-              Passwort ändern
-            </Button>
-          </Row>
-        )}
-        <Row label="Abmelden" hint="Auf diesem Gerät.">
-          <Button size="sm" icon={<LogOut className="size-4" />} onClick={() => void signOut()} data-testid="sign-out">
-            Abmelden
-          </Button>
-        </Row>
-        <Row label="Überall abmelden" hint="Beendet die Anmeldung auf allen Geräten.">
-          <Button size="sm" onClick={() => void signOut('global')}>
-            Alle Geräte
-          </Button>
-        </Row>
-      </Section>
-
-      <Section title="E-Mail testen" icon={<Mail />} tint={TINT.blue} hint="Schickt dir eine Beispiel-E-Mail „Dein Anmeldecode“ von StudySpace – so siehst du, wie unsere E-Mails aussehen.">
-        <Row stacked label="An deine Adresse">
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <TextField label="E-Mail-Adresse" value={user?.email ?? ''} readOnly className="flex-1" data-testid="mail-test-to" />
-            <Button variant="glass" icon={<Send className="size-4" />} loading={busy === 'mail'} disabled={!user?.email} onClick={() => void run('mail', async () => void (await sendTestMail(sb(), user?.email ?? '')), `Test-E-Mail an ${user?.email} verschickt`)} data-testid="mail-test-send">
-              Senden
-            </Button>
-          </div>
-        </Row>
-      </Section>
-
-      <Section title="Konto entfernen" icon={<Trash2 />} tint={TINT.red} hint="Eigene Lerngruppen ohne weitere Mitglieder werden mitgelöscht; sonst übernimmt das am längsten dabei gewesene Mitglied.">
-        <Row label="Konto löschen" hint="Entfernt dein Konto endgültig.">
-          <Button size="sm" variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setDeleteOpen(true)} disabled={me?.is_admin}>
-            Konto löschen
-          </Button>
-        </Row>
-      </Section>
+          </>
+        }
+      >
+        <TextField label="Name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} data-autofocus />
+      </Modal>
 
       <Modal
         open={pwOpen}
@@ -475,6 +485,7 @@ function UsageRow({ label, value, max }: { label: string; value: number; max: nu
 export function PlusSection() {
   const me = useAccount((s) => s.me);
   const [tier, setTier] = useState<'solo' | 'group'>(me?.level === 'solo' || !me?.level ? 'solo' : 'group');
+  const [pickOpen, setPickOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const { busy, run } = useAction();
   if (!me) return null;
@@ -482,44 +493,41 @@ export function PlusSection() {
   const trialDays = me.plan === 'trial' ? daysLeft(me.plan_until) : null;
   const until = me.plan_until ? new Date(me.plan_until).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : null;
   const isBeta = me.plan_source === 'beta';
+  const status =
+    trialDays !== null
+      ? `Testphase · noch ${trialDays} ${trialDays === 1 ? 'Tag' : 'Tage'}. Danach bleibt alles sichtbar; zum Bearbeiten Solo oder Gruppe wählen.`
+      : me.plan
+        ? me.auto_renew
+          ? `Verlängert sich am ${until}`
+          : until
+            ? `Läuft bis ${until}`
+            : 'Unbegrenzt'
+        : null;
 
   return (
-    <div className="flex flex-col gap-5" data-testid="plus-section">
-      <Section title="Dein Zugang" icon={<Crown />} tint={TINT.purple} hint="Zugänge schaltet nur der Server frei – nie allein die App.">
-        <Row label="Dein Tarif" inline>
-          <span className={`inline-flex items-center gap-1.5 text-[14px] font-medium ${me.level ? 'text-accent' : ''}`} data-testid="own-plan">
-            {me.level && <Crown className="size-4" aria-hidden />}
-            {myPlanLabel(me)}
-          </span>
-        </Row>
-        {me.plan && me.plan !== 'trial' && (
-          <Row label={me.auto_renew ? 'Verlängert sich am' : 'Läuft bis'} inline>
-            <span className="text-[14px] text-muted">{until ?? 'unbegrenzt'}</span>
-          </Row>
-        )}
-        {trialDays !== null && (
-          <Row label="Testphase" hint="Danach bleibt alles sichtbar; zum Bearbeiten Solo oder Gruppe wählen." inline>
-            <span className="num text-[14px] text-muted">noch {trialDays} {trialDays === 1 ? 'Tag' : 'Tage'}</span>
-          </Row>
-        )}
-        {group && group.kind === 'team' && !group.is_owner && (
-          <Row label={`Gruppe „${group.name}“`} hint="Der Gruppenpass wird von der Person bezahlt, die die Gruppe verwaltet." inline>
-            <span className="text-[14px] text-muted">{plusLabel(group)}</span>
-          </Row>
-        )}
-        {isBeta && me.auto_renew && me.plan_id && (
-          <Row label="Abo kündigen" hint="Der Zugang läuft bis zum Ende des Zeitraums weiter." inline>
-            <Button size="sm" variant="ghost" onClick={() => setCancelOpen(true)} data-testid="plan-cancel">
-              Kündigen
-            </Button>
-          </Row>
-        )}
-      </Section>
+    <div className="flex flex-col gap-6" data-testid="plus-section">
+      <div className="list-group px-4 py-4">
+        <p className="text-[13px] text-muted">Dein Tarif</p>
+        <p className={`mt-0.5 flex items-center gap-2 text-[22px] font-semibold leading-tight ${me.level ? 'text-accent' : ''}`} data-testid="own-plan">
+          {me.level && <Crown className="size-5" aria-hidden />}
+          {myPlanLabel(me)}
+        </p>
+        {status && <p className="mt-1 text-[14px] text-muted">{status}</p>}
+      </div>
 
-      <div>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h3 className="list-group-title !mb-0">{me.level ? 'Verlängern oder wechseln' : 'Tarif wählen'}</h3>
-        </div>
+      {group && group.kind === 'team' && !group.is_owner && (
+        <ListGroup footer="Den Gruppenpass bezahlt die Person, die die Gruppe verwaltet.">
+          <ListRow label={`Gruppe „${group.name}“`} value={plusLabel(group)} />
+        </ListGroup>
+      )}
+
+      <ListGroup footer="Läuft der Zugang ab, bleibt alles sichtbar. Neue Einträge und Änderungen gehen erst nach einer Verlängerung wieder; Haken und Fokuszeiten funktionieren weiter.">
+        <ListRow plain icon={<ArrowLeftRight />} label={me.level ? 'Tarif ändern' : 'Tarif wählen'} onClick={() => setPickOpen(true)} testId="plan-change" />
+        {isBeta && me.auto_renew && me.plan_id && <ListRow plain icon={<CircleX />} label="Abo kündigen" onClick={() => setCancelOpen(true)} testId="plan-cancel" />}
+        <ListRow plain icon={<Ticket />} label="Code einlösen" to="/einstellungen/code" testId="settings-code" />
+      </ListGroup>
+
+      <Modal open={pickOpen} onClose={() => setPickOpen(false)} title={me.level ? 'Tarif ändern' : 'Tarif wählen'}>
         <div className="grid grid-cols-2 gap-2.5" role="tablist" aria-label="Tarif">
           {(['solo', 'group'] as const).map((t) => (
             <button
@@ -537,33 +545,13 @@ export function PlusSection() {
           ))}
         </div>
         <div className="settings-card mt-3">
-          <PlanCheckout key={tier} tier={tier} onDone={(r) => (r.group_id || tier === 'group' ? reloadIntoGroup() : undefined)} />
+          <PlanCheckout key={tier} tier={tier} onDone={(r) => (setPickOpen(false), r.group_id || tier === 'group' ? reloadIntoGroup() : undefined)} />
         </div>
         <p className="list-group-footer">
           Monatstarife verlängern sich monatlich, solange nicht gekündigt wird. Semesterpässe enden nach sechs Monaten automatisch. Lifetime zahlst du einmal und behältst es für immer.
           {tier === 'group' && ' Nach dem Kauf erstellst du unter „Lerngruppe“ deine Gruppe.'}
         </p>
-      </div>
-
-      <Section title="So funktionieren die Zugänge" icon={<ListChecks />} tint={TINT.purple} hint="Läuft der Zugang ab, bleibt alles sichtbar. Neue Einträge und Änderungen sind dann erst nach einer Verlängerung wieder möglich; Haken setzen und Fokuszeiten funktionieren weiter.">
-        <Row label="Mitglieder je Gruppe" inline>
-          <span className="num text-[14px] text-muted">{GROUP_LIMITS.members}</span>
-        </Row>
-        <Row label="Aktive Hausaufgaben" inline>
-          <span className="num text-[14px] text-muted">{GROUP_LIMITS.homework}</span>
-        </Row>
-        <Row label="Aktive Lernplaneinträge" inline>
-          <span className="num text-[14px] text-muted">{GROUP_LIMITS.studyEntries}</span>
-        </Row>
-      </Section>
-
-      <Section title="Einführung" icon={<LifeBuoy />} tint={TINT.teal}>
-        <Row label="Einführung" hint="Die kurze Tour durch StudySpace noch einmal ansehen." inline>
-          <Button size="sm" onClick={() => startTour()} data-testid="replay-tour">
-            Ansehen
-          </Button>
-        </Row>
-      </Section>
+      </Modal>
 
       <Modal
         open={cancelOpen}
