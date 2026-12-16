@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { Bell, BellRing, Clock3, Search, Trash2 } from 'lucide-react';
 import { IS_APP } from '../../lib/edition';
 import { useAccount } from '../../app/account';
@@ -9,19 +9,19 @@ import { useData } from '../../store/data';
 import { usePush } from '../../store/push';
 import { isDone } from '../../lib/progress';
 import { useToday } from '../../hooks/useToday';
-import { useUI } from '../../store/ui';
 import { Logo, LogoMark } from '../Logo';
 import { Greeting } from './Greeting';
 import { IconButton } from '../ui/Button';
 import { NAV, isActive } from './nav';
 import { LiquidTabBar } from './LiquidTabBar';
 import { haptic } from '../../lib/haptics';
-import { spring } from '../../lib/motion';
+import { prefersReducedMotion } from '../../lib/motion';
 import { startStudyMode } from '../../lib/studyModeStart';
 import { ProfileMenu } from './ProfileMenu';
 import { OfflineBanner, StatusPill } from './StatusPill';
 import { Ambient } from './Ambient';
 import { WeatherLayer } from '../weather/WeatherLayer';
+import { openSearchFrom } from '../SearchPalette';
 
 export { Ambient };
 
@@ -53,7 +53,6 @@ export function AppShell({ children, inert = false }: { children: ReactNode; ine
   const { path } = useLocation();
   const appName = useAppName();
   const me = useCurrentMember();
-  const setUI = useUI((s) => s.set);
 
   const page = usePageTransition(path);
 
@@ -70,6 +69,7 @@ export function AppShell({ children, inert = false }: { children: ReactNode; ine
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   }, [page.key]);
 
+  const navRef = useRef<HTMLElement>(null);
   const soloSpace = useAccount((s) => s.me?.groups.find((g) => g.id === s.me?.active_group_id)?.kind === 'solo');
   // App, alleine lernen: kein Team-Eintrag
   const mainNav = NAV.filter((n) => n.group === 'main' && !(IS_APP && soloSpace && n.to === '/team'));
@@ -97,7 +97,8 @@ export function AppShell({ children, inert = false }: { children: ReactNode; ine
               <Logo name={appName} size={30} />
             </span>
           </Link>
-          <nav aria-label="Hauptnavigation" className="scroll-thin flex flex-1 flex-col gap-1 overflow-y-auto">
+          <nav ref={navRef} aria-label="Hauptnavigation" className="scroll-thin relative flex flex-1 flex-col gap-1 overflow-y-auto">
+            <NavGlide navRef={navRef} path={path} />
             {mainNav.map((item) => (
               <SideLink key={item.to} item={item} active={isActive(path, item.to)} />
             ))}
@@ -127,7 +128,7 @@ export function AppShell({ children, inert = false }: { children: ReactNode; ine
           <span className="hidden md:contents">
             <StatusPill quiet />
           </span>
-          <IconButton label="Suche öffnen" variant="glass" size="sm" className="!size-10 !rounded-full" onClick={() => setUI({ searchOpen: true })}>
+          <IconButton label="Suche öffnen" variant="glass" size="sm" className="!size-10 !rounded-full" onClick={(e) => openSearchFrom(e.currentTarget)}>
             <Search className="size-[18px]" />
           </IconButton>
           {!IS_APP && <BellButton />}
@@ -177,6 +178,57 @@ function useOpenBadge(): number {
   return useMemo(() => (me ? views.filter((v) => v.date <= today && !isDone(completions, v.task.id, me.id)).length : 0), [me, views, completions, today]);
 }
 
+/**
+ * Markierung der aktiven Seite, die zwischen den Einträgen gleitet: Die vordere
+ * Kante läuft voraus, die hintere zieht etwas später nach – die Pille streckt
+ * sich kurz und zieht sich am Ziel wieder zusammen.
+ */
+const LEAD = { type: 'spring', stiffness: 520, damping: 38, mass: 0.7 } as const;
+const TRAIL = { type: 'spring', stiffness: 330, damping: 32, mass: 0.85 } as const;
+function NavGlide({ navRef, path }: { navRef: RefObject<HTMLElement | null>; path: string }) {
+  const top = useMotionValue(0);
+  const bottom = useMotionValue(0);
+  const height = useTransform(() => bottom.get() - top.get());
+  const [shown, setShown] = useState(false);
+  const placed = useRef(false);
+
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const measure = (glide: boolean) => {
+      const el = nav.querySelector<HTMLElement>('a[aria-current="page"]');
+      setShown(!!el);
+      if (!el) return;
+      const t = el.offsetTop;
+      const b = t + el.offsetHeight;
+      if (!glide || !placed.current || prefersReducedMotion()) {
+        top.jump(t);
+        bottom.jump(b);
+        placed.current = true;
+        return;
+      }
+      const down = t > top.get();
+      animate(top, t, down ? TRAIL : LEAD);
+      animate(bottom, b, down ? LEAD : TRAIL);
+    };
+    measure(true);
+    // Größenwechsel (Tablet ↔ Desktop): ohne Gleiten neu anlegen. Der Beobachter meldet sich
+    // gleich beim Anmelden einmal – das darf das laufende Gleiten nicht abbrechen.
+    let size = `${nav.clientWidth}x${nav.clientHeight}`;
+    const ro = new ResizeObserver(() => {
+      const next = `${nav.clientWidth}x${nav.clientHeight}`;
+      if (next === size) return;
+      size = next;
+      measure(false);
+    });
+    ro.observe(nav);
+    return () => ro.disconnect();
+  }, [navRef, path, top, bottom]);
+
+  if (!shown) return null;
+  return <motion.span aria-hidden className="side-lens pointer-events-none absolute inset-x-0 rounded-[12px]" style={{ top, height }} />;
+}
+
 function SideLink({ item, active }: { item: (typeof NAV)[number]; active: boolean }) {
   const open = useOpenBadge();
   const badge = item.to === '/lernplan' && open > 0 ? open : null;
@@ -191,7 +243,6 @@ function SideLink({ item, active }: { item: (typeof NAV)[number]; active: boolea
         active ? 'text-ink' : 'text-muted hover:text-ink'
       }`}
     >
-      {active && <motion.span layoutId="nav-active" className="side-lens absolute inset-0 rounded-[12px]" transition={spring.tab} />}
       <item.icon className={`nav-item-icon relative size-[21px] lg:size-[19px] ${active ? 'text-accent' : ''}`} strokeWidth={active ? 2.1 : 1.75} aria-hidden />
       <span className="relative max-w-full truncate lg:hidden">{item.short ?? item.label}</span>
       <span className="relative hidden lg:inline">{item.label}</span>

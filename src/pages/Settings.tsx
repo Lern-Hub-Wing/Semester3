@@ -246,7 +246,7 @@ function SettingsNav({ active, areas = false }: { active?: SectionKey; areas?: b
     </label>
   );
   return (
-    <nav aria-label="Einstellungen" className="rise-list flex flex-col gap-5" data-testid="settings-nav">
+    <nav aria-label="Einstellungen" className="flex flex-col gap-5" data-testid="settings-nav">
       {IS_APP ? search : <ProfileCard />}
       {IS_APP && !q && <AccountRow active={active === 'konto'} />}
       {areas && !q && <SettingsAreas />}
@@ -512,7 +512,7 @@ function AppAppearance() {
       <div className="list-group">
         <div role="radiogroup" aria-label="Darstellung" className="grid grid-cols-3 gap-1 px-2 py-4" data-testid="theme-picker">
           {THEMES.map((t) => (
-            <button key={t.value} type="button" role="radio" aria-checked={prefs.theme === t.value} onClick={() => prefs.set({ theme: t.value })} className="flex flex-col items-center gap-2 rounded-2xl py-1 text-[14px] font-medium">
+            <button key={t.value} type="button" role="radio" aria-checked={prefs.theme === t.value} onClick={() => prefs.set({ theme: t.value })} className="flex flex-col items-center gap-2 rounded-[var(--nest)] py-1 text-[14px] font-medium">
               <span className={`theme-thumb theme-thumb--${t.value}`} aria-hidden>
                 <i />
                 <i />
@@ -634,7 +634,7 @@ function General() {
       <Row label="Zuletzt synchronisiert">
         <span className="text-sm text-muted">{lastSyncAt ? new Date(lastSyncAt).toLocaleString('de-DE') : '—'}</span>
       </Row>
-      <div className="mt-2 rounded-2xl bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] p-4 text-xs leading-relaxed text-muted">
+      <div className="mt-2 rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] p-4 text-xs leading-relaxed text-muted">
         <p className="mb-1 flex items-center gap-1.5 font-semibold text-ink">
           <ShieldAlert className="size-4" aria-hidden /> Öffentlicher Zugriff
         </p>
@@ -743,7 +743,7 @@ function ModulesSection() {
       <ul className="-my-1 flex flex-col">
         {modules.map((m, i) => (
           <li key={m.id} className="flex min-h-[56px] items-center gap-3 border-t border-line py-2 first:border-t-0" data-testid="settings-subject">
-            <button type="button" aria-label={`Farbe von ${m.name} ändern`} onClick={() => setColorFor(m)} className="size-9 shrink-0 rounded-xl" style={{ background: m.color }} />
+            <button type="button" aria-label={`Farbe von ${m.name} ändern`} onClick={() => setColorFor(m)} className="size-9 shrink-0 rounded-[var(--nest,12px)]" style={{ background: m.color }} />
             <button type="button" onClick={() => setEditing(m)} className="min-w-0 flex-1 text-left text-[15px] font-medium leading-snug">
               {m.name}
             </button>
@@ -764,7 +764,7 @@ function ModulesSection() {
         <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
           Fach hinzufügen
         </Button>
-        <Link to="/faecher" className="inline-flex h-11 items-center rounded-2xl px-4 text-sm font-medium text-accent hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]">
+        <Link to="/faecher" className="inline-flex h-11 items-center rounded-[var(--nest,16px)] px-4 text-sm font-medium text-accent hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]">
           Prüfungstermine bei den Fächern
         </Link>
       </div>
@@ -884,9 +884,9 @@ function DataSection() {
         {preview && (
           <div className="flex flex-col gap-3 text-sm">
             {preview.ok ? (
-              <p className="rounded-2xl bg-[color-mix(in_srgb,var(--ss-success)_14%,transparent)] px-4 py-3">Die Datei ist gültig.</p>
+              <p className="rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-success)_14%,transparent)] px-4 py-3">Die Datei ist gültig.</p>
             ) : (
-              <div className="rounded-2xl bg-[color-mix(in_srgb,var(--ss-danger)_12%,transparent)] px-4 py-3">
+              <div className="nest-box bg-[color-mix(in_srgb,var(--ss-danger)_12%,transparent)] px-4 py-3 [--nest-gap:16px]">
                 <p className="mb-1 font-semibold">Die Datei kann nicht importiert werden:</p>
                 <ul className="list-disc pl-5 text-xs">
                   {preview.errors.map((e, i) => (
@@ -897,7 +897,7 @@ function DataSection() {
             )}
             <ul className="grid grid-cols-2 gap-1 text-xs text-muted">
               {Object.entries(preview.counts).map(([t, n]) => (
-                <li key={t} className="flex justify-between rounded-lg bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-3 py-1.5">
+                <li key={t} className="flex justify-between rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-3 py-1.5">
                   <span>{TABLE_LABELS[t] ?? t}</span>
                   <span className="num font-semibold text-ink">{n}</span>
                 </li>
@@ -925,7 +925,7 @@ const TABLE_LABELS: Record<string, string> = {
 
 function ActionTile({ icon, title, text, onClick, busy }: { icon: ReactNode; title: string; text: string; onClick: () => void; busy?: boolean }) {
   return (
-    <button type="button" onClick={onClick} disabled={busy} className="lift flex flex-col gap-2 rounded-2xl border border-line p-4 text-left disabled:opacity-60">
+    <button type="button" onClick={onClick} disabled={busy} className="lift flex flex-col gap-2 rounded-[var(--nest)] border border-line p-4 text-left disabled:opacity-60">
       <span className="text-accent [&>svg]:size-5">{icon}</span>
       <span className="font-medium">{busy ? 'Bitte warten …' : title}</span>
       <span className="text-xs text-muted">{text}</span>
@@ -952,7 +952,7 @@ function AppGeneral() {
           </Button>
         </div>
       </Row>
-      <div className="mt-2 rounded-2xl bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] p-4 text-xs leading-relaxed text-muted" data-testid="privacy-note">
+      <div className="mt-2 rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] p-4 text-xs leading-relaxed text-muted" data-testid="privacy-note">
         <p className="mb-1 flex items-center gap-1.5 font-semibold text-ink">
           <ShieldCheck className="size-4" aria-hidden /> Deine Daten
         </p>

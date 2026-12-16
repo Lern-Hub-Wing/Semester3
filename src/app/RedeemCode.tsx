@@ -93,7 +93,7 @@ export function RedeemForm({ initial = '', compact }: { initial?: string; compac
         </p>
       )}
       {done && done.kind === 'plan' && (
-        <p className="flex items-start gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--ss-success)_14%,transparent)] px-3.5 py-3 text-[14px]" role="status" data-testid="redeem-success">
+        <p className="flex items-start gap-2 rounded-[var(--nest,16px)] bg-[color-mix(in_srgb,var(--ss-success)_14%,transparent)] px-3.5 py-3 text-[14px]" role="status" data-testid="redeem-success">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-success" aria-hidden />
           <span>
             <strong className="font-semibold">{PLAN_NAMES[done.plan] ?? 'Tarif'} freigeschaltet</strong>

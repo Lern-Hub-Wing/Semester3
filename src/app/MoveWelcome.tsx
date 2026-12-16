@@ -72,7 +72,7 @@ export function MoveWelcome() {
             aria-modal="true"
             aria-labelledby="move-welcome-title"
             data-testid="move-welcome"
-            className="card relative w-full max-w-[440px] overflow-hidden rounded-[28px] p-6 text-center"
+            className="card relative w-full max-w-[440px] overflow-hidden rounded-[var(--r-card)] p-6 text-center"
             initial={reduce ? false : { opacity: 0, y: 20, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? undefined : { opacity: 0, y: 10 }}
@@ -97,7 +97,7 @@ export function MoveWelcome() {
                 </>
               )}
             </p>
-            {move.welcome && <p className="relative mx-auto mt-3 max-w-[34ch] rounded-2xl bg-[var(--ss-surface-2)] px-4 py-3 text-[14px] italic leading-relaxed">„{move.welcome}“</p>}
+            {move.welcome && <p className="relative mx-auto mt-3 max-w-[34ch] rounded-[var(--nest,16px)] bg-[var(--ss-surface-2)] px-4 py-3 text-[14px] italic leading-relaxed">„{move.welcome}“</p>}
             <ul className="relative mx-auto mt-5 flex max-w-[320px] flex-col gap-2 text-left text-[14px]">
               <li className="flex items-center gap-2.5">
                 <Check className="size-4 shrink-0 text-success" aria-hidden /> Du bist in „{move.group_name}“

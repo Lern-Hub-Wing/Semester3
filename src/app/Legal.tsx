@@ -167,7 +167,7 @@ export function ConsentScreen({ again }: { again: boolean }) {
   return (
     <AuthFrame title={again ? 'Neue Nutzungsbedingungen' : 'Kurz zustimmen'} subtitle={again ? 'Wir haben unsere Bedingungen aktualisiert.' : 'Bevor es losgeht.'}>
       <div className="flex flex-col gap-4" data-testid="consent-screen">
-        <div className="flex items-start gap-3 rounded-2xl bg-[var(--ss-surface-2)] p-3.5 text-[14px] leading-snug">
+        <div className="flex items-start gap-3 rounded-[var(--nest,16px)] bg-[var(--ss-surface-2)] p-3.5 text-[14px] leading-snug">
           <FileText className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
           <p>
             Bitte lies die {link('agb')} und die {link('datenschutz')}. Für bezahlte Tarife gilt die {link('widerruf')}. Den Anbieter findest du im {link('impressum')}.

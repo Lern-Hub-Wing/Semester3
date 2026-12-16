@@ -85,7 +85,7 @@ export function SemesterTimeline({ compact, className = '' }: Props) {
               return (
                 <li key={r.module.id} className="flex min-h-[52px] items-stretch">
                   <div className={`timeline-sticky sticky left-0 z-[2] flex shrink-0 items-center pr-3 ${labelCol}`}>
-                    <button type="button" onClick={() => navigate(`/faecher/${r.module.id}`)} className="group flex w-full min-w-0 items-center gap-2.5 rounded-xl py-1.5 text-left">
+                    <button type="button" onClick={() => navigate(`/faecher/${r.module.id}`)} className="group flex w-full min-w-0 items-center gap-2.5 rounded-[var(--nest,12px)] py-1.5 text-left">
                       <span className="size-2.5 shrink-0 rounded-full" style={{ background: r.module.color, boxShadow: `0 0 8px ${r.module.color}` }} aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="line-clamp-2 text-[12.5px] font-medium leading-snug hyphens-auto [overflow-wrap:break-word] group-hover:text-accent sm:text-[13.5px]" title={r.module.name}>{r.module.name}</span>

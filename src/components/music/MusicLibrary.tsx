@@ -8,6 +8,7 @@ import { isCurrent, player, usePlayer } from '../../store/player';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { SelectField, TextField } from '../ui/Field';
+import { SwapIcon } from '../ui/SwapIcon';
 
 type Filter = 'alle' | 'erzeugt' | MusicCategory;
 
@@ -68,7 +69,7 @@ export function MusicLibrary({ compact = false, openAdd = false }: { compact?: b
 
       <div className="flex min-w-0 flex-1 flex-col gap-5">
         {available === false && filter !== 'erzeugt' && (
-          <p className="rounded-[14px] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] px-3 py-2.5 text-[13px]" data-testid="music-setup">
+          <p className="rounded-[var(--nest,14px)] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] px-3 py-2.5 text-[13px]" data-testid="music-setup">
             Die gemeinsame Bibliothek ist noch nicht eingerichtet: in Supabase <code>supabase/migrations/007_music.sql</code> ausführen (README, Schritt 14). Die Klänge „Ohne Internet“ funktionieren schon.
           </p>
         )}
@@ -142,7 +143,7 @@ export function MusicLibrary({ compact = false, openAdd = false }: { compact?: b
           })}
 
         {available && filter === 'alle' && tracks.length === 0 && (
-          <div className="flex flex-col items-start gap-3 rounded-[16px] border border-dashed border-[var(--ss-edge-strong)] p-5">
+          <div className="flex flex-col items-start gap-3 rounded-[var(--r-card)] border border-dashed border-[var(--ss-edge-strong)] p-5">
             <p className="text-[14px]">Noch keine Links in der gemeinsamen Bibliothek.</p>
             <Button size="sm" variant="primary" icon={<Plus className="size-4" />} onClick={() => setDialog({ category: 'lofi', title: 'Lofi 1' })}>
               Ersten Link hinzufügen
@@ -189,7 +190,7 @@ function TrackRow({ title, active, playing, onPlay, thumb, menu }: { title: stri
         </span>
       </span>
       <button type="button" onClick={onPlay} aria-label={playing ? `${title} pausieren` : `${title} abspielen`} className={`grid size-9 shrink-0 place-items-center rounded-full ${active ? 'bg-[var(--ss-accent)] text-[var(--ss-btn-text)]' : 'bg-[var(--ss-surface-2)] text-ink'}`}>
-        {playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="ml-0.5 size-4" fill="currentColor" />}
+        <SwapIcon>{playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="ml-0.5 size-4" fill="currentColor" />}</SwapIcon>
       </button>
       {menu}
     </div>
@@ -204,11 +205,11 @@ function TrackMenu({ track, onEdit }: { track: MusicTrack; onEdit: () => void })
         <Ellipsis className="size-4" />
       </button>
       {open && (
-        <div role="menu" className="mat-float glass absolute right-0 top-10 z-20 w-44 rounded-[14px] p-1.5" onMouseLeave={() => setOpen(false)}>
-          <button role="menuitem" type="button" className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-2 text-[13.5px] hover:bg-[var(--ss-surface-2)]" onClick={() => (setOpen(false), onEdit())}>
+        <div role="menu" className="mat-float glass nest-pop absolute right-0 top-10 z-20 w-44 rounded-[var(--r-pop)] p-1.5" onMouseLeave={() => setOpen(false)}>
+          <button role="menuitem" type="button" className="flex w-full items-center gap-2 rounded-[var(--nest)] px-2.5 py-2 text-[13.5px] hover:bg-[var(--ss-surface-2)]" onClick={() => (setOpen(false), onEdit())}>
             <Pencil className="size-4" /> Umbenennen
           </button>
-          <button role="menuitem" type="button" className="flex w-full items-center gap-2 rounded-[10px] px-2.5 py-2 text-[13.5px] text-danger hover:bg-[var(--ss-surface-2)]" onClick={() => (setOpen(false), void removeTrack(track.id))}>
+          <button role="menuitem" type="button" className="flex w-full items-center gap-2 rounded-[var(--nest)] px-2.5 py-2 text-[13.5px] text-danger hover:bg-[var(--ss-surface-2)]" onClick={() => (setOpen(false), void removeTrack(track.id))}>
             <Trash2 className="size-4" /> Entfernen
           </button>
         </div>
@@ -265,8 +266,8 @@ function AddTrackDialog({ initial, onClose }: { initial: { category: MusicCatego
         <TextField label="Name" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
         <TextField label="YouTube-Link" value={link} onChange={(e) => (setLink(e.target.value), setError(null))} placeholder="https://www.youtube.com/watch?v=…" inputMode="url" autoFocus />
         {parsed && (
-          <div className="flex items-center gap-3 rounded-[14px] bg-[var(--ss-surface-2)] p-2.5">
-            <img src={thumbnailUrl(parsed.id)} alt="" className="h-12 w-20 rounded-[8px] object-cover" />
+          <div className="nest-box flex items-center gap-3 bg-[var(--ss-surface-2)] p-2.5">
+            <img src={thumbnailUrl(parsed.id)} alt="" className="h-12 w-20 rounded-[var(--nest)] object-cover" />
             <span className="text-[13px] text-muted">
               Wird für alle unter „{categoryLabel(category)}“ gespeichert{parsed.start ? ` · Start bei ${Math.floor(parsed.start / 60)}:${String(parsed.start % 60).padStart(2, '0')}` : ''}.
             </span>

@@ -27,7 +27,7 @@
   --breakpoint-md: 768px;
   --breakpoint-lg: 1200px;
   --breakpoint-xl: 1440px;
-  --radius-card: 26px;
+  --radius-card: 24px;
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-emph: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -1829,8 +1829,9 @@ select.field:hover {
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 8px 8px 8px 10px;
-  border-radius: 14px;
+  /* Vorschaubild 10 px + Abstand 8 px + Rand 1 px = gleicher Mittelpunkt */
+  padding: 8px;
+  border-radius: 19px;
   border: 1px solid var(--ss-edge);
   background: var(--ss-surface);
   font-size: 14px;
@@ -2043,6 +2044,8 @@ select.field:hover {
 .list-group {
   overflow: hidden;
   border-radius: 18px;
+  /* Inhalt (Symbolkacheln, Knöpfe) teilt den Mittelpunkt der Ecke */
+  --nest: 9px;
   background: var(--ss-surface);
   border: 1px solid var(--ss-edge);
 }
@@ -2092,7 +2095,7 @@ select.field:hover {
   height: 30px;
   flex-shrink: 0;
   place-items: center;
-  border-radius: 8px;
+  border-radius: var(--nest, 9px);
   color: #fff;
   background: linear-gradient(160deg, color-mix(in srgb, var(--row-tint) 78%, white), var(--row-tint));
   box-shadow:
@@ -2170,7 +2173,8 @@ select.field:hover {
 }
 .theme-thumb i {
   display: block;
-  border-radius: 4px;
+  /* Vorschau 12 px, Abstand 8 px + Rand → nie unter die Hälfte: 6 px */
+  border-radius: 6px;
 }
 .theme-thumb i:first-child {
   width: 60%;
@@ -2210,7 +2214,8 @@ select.field:hover {
 .profile-card {
   position: relative;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--r-card);
+  --nest: calc(var(--r-card) / 2);
   border: 1px solid var(--ss-edge);
   background:
     radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--who, var(--ss-accent)) 26%, transparent), transparent 60%),
@@ -2218,7 +2223,7 @@ select.field:hover {
     var(--ss-surface);
 }
 .profile-stat {
-  border-radius: 14px;
+  border-radius: var(--nest, 12px);
   background: color-mix(in srgb, var(--ss-surface) 70%, transparent);
   border: 1px solid var(--ss-edge);
   padding: 8px 10px;
@@ -2243,7 +2248,7 @@ select.field:hover {
   background: color-mix(in srgb, var(--ss-text) 5%, var(--ss-surface));
 }
 .settings-card {
-  border-radius: 18px;
+  border-radius: var(--r-card);
   border: 1px solid var(--ss-edge);
   background: var(--ss-surface);
   padding: 16px;
@@ -2280,9 +2285,11 @@ select.field:hover {
 }
 
 /* KI-Lernplan: eigener, leuchtender Verlauf (Violett → Pink → Orange) */
+/* KI-Einstieg: ruhig in der Akzentfarbe – kein Regenbogen-Verlauf mit Leuchten */
 .ai-badge {
-  background: linear-gradient(135deg, #7c6ff0 0%, #b56cf0 45%, #f0789a 80%, #f6a25b 100%);
-  box-shadow: 0 8px 22px -10px rgb(181 108 240 / 0.8);
+  background: var(--ss-btn);
+  color: var(--ss-btn-text) !important;
+  box-shadow: none;
 }
 
 /* Vollbild-Uhren auf hellem Hintergrund (gemeinsames Uhr-Design): dunkle Beschriftung und Knöpfe für ausreichenden Kontrast */
@@ -2420,4 +2427,329 @@ html.dark[data-accent='graphit'] {
   text-shadow:
     0 0 14px color-mix(in srgb, var(--ss-bg) 90%, transparent),
     0 0 4px color-mix(in srgb, var(--ss-bg) 80%, transparent);
+}
+
+/* =====================================================================
+   Verschachtelte Ecken („concentric border radius“)
+   ---------------------------------------------------------------------
+   Sitzt eine gerundete Fläche in der Ecke einer anderen, teilen beide
+   denselben Mittelpunkt: innen = außen − Rand − Innenabstand, aber nie
+   weniger als die Hälfte des äußeren Radius (Regel und Tests:
+   src/lib/radius.ts). Jede Fläche setzt dafür `--nest` für ihren Inhalt;
+   Knöpfe, Felder, Kacheln und innere Flächen übernehmen ihn.
+     Karte 24 px  → Inhalt 12 px → eine Stufe tiefer 6 px
+     Dialog 32 px → Inhalt 16 px
+     Menü 18 px (6 px Abstand) → Einträge 12 px
+   ===================================================================== */
+:root {
+  --r-card: 24px;
+  --r-sheet: 32px;
+  --r-pop: 18px;
+}
+.card,
+.glass {
+  --nest: calc(var(--r-card) / 2);
+}
+/* Dialoge/Sheets und Menüs geben ihren eigenen Inhaltsradius vor */
+.nest-sheet {
+  --nest: calc(var(--r-sheet) / 2);
+}
+.nest-pop {
+  --nest: calc(var(--r-pop) - 6px);
+}
+/* Kompakte Flächen mit wenig Innenabstand: außen − Rand − Abstand */
+.nest-tight {
+  --nest: max(calc(var(--nest-r, var(--r-card)) - 1px - var(--nest-pad, 6px)), calc(var(--nest-r, var(--r-card)) / 2));
+}
+/* Innere Fläche: übernimmt den Radius der äußeren und gibt eine Stufe weiter */
+.nest-box {
+  --nest-outer: var(--nest, 12px);
+  border-radius: var(--nest-outer);
+}
+.nest-box > * {
+  --nest: max(calc(var(--nest-outer) - var(--nest-gap, 10px)), calc(var(--nest-outer) / 2));
+}
+.nest-r {
+  border-radius: var(--nest, 12px);
+}
+.field {
+  border-radius: var(--nest, 14px);
+}
+.skeleton {
+  border-radius: var(--nest, 12px);
+}
+
+/* =====================================================================
+   Mikro-Interaktionen (Bewegung mit Absicht)
+   ===================================================================== */
+
+/* Wechselnder Text: weich scharf statt hart austauschen */
+.ss-swap-in {
+  animation: ss-swap-in 260ms var(--ease-out) both;
+}
+@keyframes ss-swap-in {
+  from { opacity: 0; filter: blur(4px); transform: scale(0.96); }
+}
+
+/* Magnetischer Knopf (nur Maus): Knopf lehnt sich zum Zeiger, Beschriftung weiter */
+.btn-magnetic {
+  translate: var(--mag-x, 0px) var(--mag-y, 0px);
+}
+.btn-magnetic > .btn-label {
+  translate: calc(var(--mag-x, 0px) * 0.8) calc(var(--mag-y, 0px) * 0.8);
+  transition: translate 420ms var(--ease-spring);
+}
+.btn-magnetic[data-magnet],
+.btn-magnetic[data-magnet] > .btn-label {
+  transition-duration: 160ms;
+  transition-timing-function: var(--ease-out);
+}
+
+/* Erfolg: Haken zeichnet sich, ein Impuls läuft einmal nach außen */
+.drawn-check {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drawn-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  animation: ss-draw 380ms 60ms var(--ease-out) both;
+}
+@keyframes ss-draw {
+  from { stroke-dashoffset: 1; }
+}
+.btn[data-done] {
+  animation: ss-pop 460ms var(--ease-spring);
+}
+.btn-primary[data-done] {
+  background: var(--ss-success);
+  color: #fff;
+}
+@keyframes ss-pop {
+  40% { scale: 1.04; }
+}
+.btn-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: ss-pulse 720ms var(--ease-out) forwards;
+}
+@keyframes ss-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ss-success) 45%, transparent); }
+  to { box-shadow: 0 0 0 12px color-mix(in srgb, var(--ss-success) 0%, transparent); }
+}
+
+/* Knopf → Fortschrittsbalken → Knopf */
+.btn[data-progress] {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+.btn[data-progress]:disabled {
+  opacity: 1;
+}
+.btn[data-progress] > .btn-label {
+  opacity: 0;
+  filter: blur(4px);
+  transition: opacity 160ms ease, filter 160ms ease;
+}
+.btn-bar {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(50% - 3px);
+  bottom: calc(50% - 3px);
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ss-btn) 20%, transparent);
+  animation: ss-collapse 420ms var(--ease-emph) both;
+}
+.btn-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ss-btn);
+  transition: width 320ms var(--ease-out);
+}
+@keyframes ss-collapse {
+  from { top: 0; bottom: 0; border-radius: var(--nest, 999px); background: var(--ss-btn); }
+}
+
+/* Schalter: Knopf streckt sich in Laufrichtung und landet rund */
+.ss-gswitch[data-squash] .lg-thumb-face {
+  animation: ss-squash 380ms var(--ease-out);
+}
+.ss-gswitch[data-squash='on'] .lg-thumb-face {
+  transform-origin: 0% 50%;
+}
+.ss-gswitch[data-squash='off'] .lg-thumb-face {
+  transform-origin: 100% 50%;
+}
+@keyframes ss-squash {
+  35% { scale: 1.32 0.86; }
+  70% { scale: 0.97 1.03; }
+}
+
+/* Maskiertes Erscheinen: Wischen von unten nach oben statt bloßem Einblenden.
+   Ohne „forwards“, damit danach kein clip-path Schatten oder Fokusring abschneidet. */
+.reveal:not(.reveal-in) {
+  opacity: 0;
+}
+.reveal-in {
+  animation: ss-wipe-up 560ms var(--ease-emph) var(--reveal-delay, 0s) backwards;
+}
+.mask-reveal {
+  animation: ss-wipe-up 900ms var(--ease-emph) 80ms backwards;
+}
+@keyframes ss-wipe-up {
+  from {
+    clip-path: inset(100% 0 0 0 round var(--nest, 12px));
+    translate: 0 6px;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round var(--nest, 12px));
+    translate: 0 0;
+  }
+}
+
+/* Häufigkeit: Wechsel zwischen den Hauptbereichen (Tab-Leiste, Seitenleiste)
+   ist die häufigste Aktion – kurzes Überblenden statt Flug- und 3D-Effekt.
+   Unterseiten (push/pop) behalten ihren kurzen Schiebe-Übergang. */
+.ss-page {
+  animation: ss-page-fade 160ms var(--ease-out) both;
+}
+@media (min-width: 1200px) {
+  .ss-page {
+    animation-name: ss-page-fade;
+    animation-duration: 160ms;
+  }
+}
+@keyframes ss-page-fade {
+  from { opacity: 0; }
+}
+
+/* ── Gedrückt halten zum Bestätigen ─────────────────────────────────────
+   Füllung wächst linear, solange gehalten wird; beim Loslassen läuft sie
+   zügig zurück. Die Füllung ist ein Fortschrittsanzeiger, keine Zierde –
+   darum auch bei reduzierter Bewegung sichtbar (nur ohne Federn). */
+.hold-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--ss-danger) 30%, transparent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 280ms var(--ease-out) !important;
+  pointer-events: none;
+}
+.hold-btn[data-holding]::before {
+  transform: scaleX(1);
+  transition: transform var(--hold-ms, 900ms) linear !important;
+}
+.hold-btn .btn-label {
+  position: relative;
+}
+.hold-btn[data-holding] {
+  scale: 0.97;
+}
+
+/* ── Skelett-Übergabe ───────────────────────────────────────────────────
+   Der Schimmer des Skeletts deckt den echten Inhalt von links auf und
+   stellt ihn dabei scharf. Maske nur während der Animation (backwards),
+   danach bleibt nichts hängen (keine abgeschnittenen Schatten). */
+.handoff-in {
+  animation: ss-handoff 620ms var(--ease-out) backwards;
+}
+@keyframes ss-handoff {
+  from {
+    -webkit-mask-image: linear-gradient(90deg, #000 0 38%, transparent 62% 100%);
+    mask-image: linear-gradient(90deg, #000 0 38%, transparent 62% 100%);
+    -webkit-mask-size: 280% 100%;
+    mask-size: 280% 100%;
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
+    filter: blur(6px);
+  }
+  to {
+    -webkit-mask-image: linear-gradient(90deg, #000 0 38%, transparent 62% 100%);
+    mask-image: linear-gradient(90deg, #000 0 38%, transparent 62% 100%);
+    -webkit-mask-size: 280% 100%;
+    mask-size: 280% 100%;
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    filter: blur(0);
+  }
+}
+
+/* ── Regler: Wert-Blase mit Neigung nach Zuggeschwindigkeit ─────────────
+   Sitzt mittig über dem Glisse-Knopf (Knopfmitte = (100% − 36px)·p + 18px)
+   und hängt am unteren Ende – darum Drehpunkt unten. */
+.slider-bubble {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: calc((100% - 36px) * var(--p, 0) + 18px);
+  z-index: 2;
+  min-width: 34px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--ss-btn);
+  color: var(--ss-btn-text);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: 50% 130%;
+  transform: translateX(-50%) translateY(6px) scale(0.6) rotate(var(--tilt, 0deg));
+  transition:
+    opacity 160ms var(--ease-out),
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.slider-bubble[data-show] {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1) rotate(var(--tilt, 0deg));
+}
+
+/* ── Fitts: größere Trefferfläche für kleine Symbolknöpfe auf Touch ─────
+   36–40 px sichtbar, mindestens 44–48 px tippbar. */
+@media (pointer: coarse) {
+  .hit-slop::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+    border-radius: 999px;
+  }
+}
+
+/* Bergbild beim ersten Laden: eine weiche Maske steigt von unten auf
+   (Tal zuerst, Gipfel zuletzt) statt bloßem Einblenden. */
+.peak-stage--reveal .landscape img,
+.peak-stage--reveal .peak-pop img {
+  animation: ss-mask-rise 1000ms var(--ease-emph) backwards;
+}
+@keyframes ss-mask-rise {
+  from {
+    -webkit-mask-image: linear-gradient(to top, #000 0 40%, transparent 60% 100%);
+    mask-image: linear-gradient(to top, #000 0 40%, transparent 60% 100%);
+    -webkit-mask-size: 100% 260%;
+    mask-size: 100% 260%;
+    -webkit-mask-position: 0 0;
+    mask-position: 0 0;
+    scale: 1.04;
+  }
+  to {
+    -webkit-mask-image: linear-gradient(to top, #000 0 40%, transparent 60% 100%);
+    mask-image: linear-gradient(to top, #000 0 40%, transparent 60% 100%);
+    -webkit-mask-size: 100% 260%;
+    mask-size: 100% 260%;
+    -webkit-mask-position: 0 100%;
+    mask-position: 0 100%;
+    scale: 1;
+  }
 }

@@ -99,8 +99,8 @@ export function Modal({ open, onClose, title, description, children, footer, wid
             aria-modal="true"
             aria-labelledby={titleId}
             tabIndex={-1}
-            className={`glass mat-float relative flex max-h-[92dvh] w-full flex-col outline-none ${
-              mobile ? 'rounded-t-[32px] pb-[env(safe-area-inset-bottom)]' : `rounded-[32px] ${wide ? 'max-w-3xl' : 'max-w-lg'}`
+            className={`glass mat-float nest-sheet relative flex max-h-[92dvh] w-full flex-col outline-none ${
+              mobile ? 'rounded-t-[var(--r-sheet)] pb-[env(safe-area-inset-bottom)]' : `rounded-[var(--r-sheet)] ${wide ? 'max-w-3xl' : 'max-w-lg'}`
             }`}
             initial={mobile ? { y: '100%' } : { opacity: 0, scale: 0.9, y: 28 }}
             animate={mobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
@@ -108,7 +108,8 @@ export function Modal({ open, onClose, title, description, children, footer, wid
             transition={reduce ? { duration: 0 } : mobile ? spring.page : spring.moment}
             drag={mobile ? 'y' : false}
             dragConstraints={{ top: 0, bottom: 0 }}
-            dragElastic={{ top: 0, bottom: 0.6 }}
+            // Gummiband: nach oben spürbarer Widerstand statt hartem Anschlag
+            dragElastic={{ top: 0.08, bottom: 0.6 }}
             dragListener={false}
             dragControls={dragControls}
             onDragEnd={onDragEnd}
@@ -121,7 +122,8 @@ export function Modal({ open, onClose, title, description, children, footer, wid
                 </h2>
                 {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
               </div>
-              <IconButton label="Schließen" size="sm" onClick={onClose} className="-mr-1 -mt-1">
+              {/* Kreis teilt den Mittelpunkt mit der Rundung der Dialogecke (32 px) */}
+              <IconButton label="Schließen" size="sm" onClick={onClose} className="-mr-1.5 -mt-0.5 md:-mr-2.5 md:-mt-2.5">
                 <X className="size-5" />
               </IconButton>
             </header>

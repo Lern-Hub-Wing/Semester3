@@ -17,7 +17,7 @@ type Choice = 'menu' | 'join' | 'solo' | 'group';
 
 function ErrorText({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-2xl bg-[color-mix(in_srgb,var(--ss-danger)_12%,transparent)] px-3.5 py-2.5 text-[13.5px] text-danger">
+    <p role="alert" className="rounded-[var(--nest,16px)] bg-[color-mix(in_srgb,var(--ss-danger)_12%,transparent)] px-3.5 py-2.5 text-[13.5px] text-danger">
       {children}
     </p>
   );
@@ -67,9 +67,9 @@ export function WelcomeScreen() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, delay: 0.25 + i * 0.08, ease: EASE_EMPH }}
                   whileTap={reduce ? undefined : { scale: 0.98 }}
-                  className="group flex w-full items-center gap-3.5 rounded-[22px] border border-line bg-[color-mix(in_srgb,var(--ss-surface,#fff)_40%,transparent)] p-4 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)]"
+                  className="nest-box group flex w-full items-center gap-3.5 border border-line [--nest-gap:17px] bg-[color-mix(in_srgb,var(--ss-surface,#fff)_40%,transparent)] p-4 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)]"
                 >
-                  <span className="list-row-icon !size-11 !rounded-[14px] [&_svg]:!size-[22px]" style={{ '--row-tint': o.tint } as React.CSSProperties} aria-hidden>
+                  <span className="list-row-icon !size-11 !rounded-[var(--nest)] [&_svg]:!size-[22px]" style={{ '--row-tint': o.tint } as React.CSSProperties} aria-hidden>
                     {o.icon}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -194,7 +194,7 @@ function JoinPanel() {
         data-testid="join-code"
       />
       {preview && (
-        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--ss-accent)_10%,transparent)] px-3.5 py-3" data-testid="invite-preview">
+        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-3 rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-accent)_10%,transparent)] px-3.5 py-3" data-testid="invite-preview">
           <Users className="size-5 shrink-0 text-accent" aria-hidden />
           <div className="min-w-0 text-[14px]">
             <p className="truncate font-semibold">{preview.name}</p>
@@ -207,7 +207,7 @@ function JoinPanel() {
       <TextField label="Dein Name in der Gruppe" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} autoComplete="nickname" />
       {error && <ErrorText>{error}</ErrorText>}
       {done?.kind === 'plan' && (
-        <p className="rounded-2xl bg-[color-mix(in_srgb,var(--ss-success)_14%,transparent)] px-3.5 py-3 text-[14px]" role="status" data-testid="join-plan-unlocked">
+        <p className="rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-success)_14%,transparent)] px-3.5 py-3 text-[14px]" role="status" data-testid="join-plan-unlocked">
           <strong className="font-semibold">{done.plan === 'plus_grant' ? 'Gruppenpass' : 'Solo'} freigeschaltet.</strong> Geh zurück und wähle „{done.plan === 'plus_grant' ? 'Eigene Lerngruppe erstellen' : 'Alleine lernen'}“.
         </p>
       )}
@@ -237,7 +237,7 @@ function SoloPanel() {
   if (!me?.trial_used) {
     return (
       <div className="flex flex-col gap-4" data-testid="solo-panel">
-        <div className="rounded-[22px] bg-[linear-gradient(135deg,color-mix(in_srgb,#6F7BF7_22%,transparent),color-mix(in_srgb,#B57BF0_18%,transparent))] p-4">
+        <div className="rounded-[var(--nest)] bg-[linear-gradient(135deg,color-mix(in_srgb,#6F7BF7_22%,transparent),color-mix(in_srgb,#B57BF0_18%,transparent))] p-4">
           <p className="flex items-center gap-2 text-[15.5px] font-semibold">
             <Sparkles className="size-4.5 text-accent" aria-hidden /> 14 Tage kostenlos
           </p>
@@ -251,7 +251,7 @@ function SoloPanel() {
         <Button variant="primary" size="lg" loading={busy} onClick={() => void run(() => api.startTrial(getSupabase()))} data-testid="trial-start">
           Kostenlos starten
         </Button>
-        <details className="group rounded-[18px] border border-line px-3.5 py-2.5">
+        <details className="group rounded-[var(--nest)] border border-line px-3.5 py-2.5">
           <summary className="cursor-pointer list-none text-[13.5px] font-medium text-muted marker:hidden">Lieber gleich Solo wählen?</summary>
           <div className="mt-3">
             <PlanCheckout tier="solo" compact onDone={() => reloadIntoGroup()} />

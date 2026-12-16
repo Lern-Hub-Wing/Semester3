@@ -45,7 +45,7 @@ export function DesignChooser() {
             aria-modal="true"
             aria-labelledby="design-chooser-title"
             data-testid="design-chooser"
-            className="card w-full max-w-[440px] rounded-[28px] p-5 sm:p-6"
+            className="card w-full max-w-[440px] rounded-[var(--r-card)] p-5 sm:p-6"
             initial={reduce ? false : { opacity: 0, y: 18, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? undefined : { opacity: 0, y: 10, scale: 0.99 }}
@@ -84,13 +84,13 @@ function DesignCard({ accent, dark, selected, onSelect }: { accent: Accent; dark
       className={`press relative flex flex-col gap-2.5 rounded-[22px] p-2 text-left transition-[box-shadow] duration-300 ${selected ? 'shadow-[0_0_0_2px_var(--ss-accent)]' : 'shadow-[0_0_0_1px_var(--ss-edge)]'}`}
     >
       {/* Mini-Vorschau: Kopfzeile, Karte, Knopf – in den echten Farben des Designs */}
-      <span aria-hidden className="flex aspect-[4/5] flex-col gap-1.5 overflow-hidden rounded-[16px] p-2.5" style={{ background: c.bg }}>
+      <span aria-hidden className="flex aspect-[4/5] flex-col gap-1.5 overflow-hidden rounded-[14px] p-2.5" style={{ background: c.bg }}>
         <span className="flex items-center gap-1.5">
           <span className="size-2.5 rounded-full" style={{ background: c.accent }} />
           <span className="h-1.5 w-10 rounded-full" style={{ background: c.text, opacity: 0.85 }} />
         </span>
         <span className="mt-1 h-2 w-16 rounded-full" style={{ background: c.text }} />
-        <span className="flex flex-1 flex-col gap-1.5 rounded-[10px] p-2" style={{ background: c.card, boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }}>
+        <span className="flex flex-1 flex-col gap-1.5 rounded-[7px] p-2" style={{ background: c.card, boxShadow: '0 1px 2px rgba(0,0,0,0.06)' }}>
           <span className="h-1.5 w-12 rounded-full" style={{ background: c.text, opacity: 0.8 }} />
           <span className="h-1.5 w-16 rounded-full" style={{ background: c.muted, opacity: 0.6 }} />
           <span className="h-1.5 w-9 rounded-full" style={{ background: c.muted, opacity: 0.6 }} />

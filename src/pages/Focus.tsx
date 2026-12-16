@@ -21,6 +21,7 @@ import { BarButton, FocusBackdrop } from '../components/focus/FocusChrome';
 import { isLightBackground } from '../lib/clockLook';
 import { returnPath } from '../lib/focusReturn';
 import { pauseOnLeave } from '../store/autoPause';
+import { SwapIcon } from '../components/ui/SwapIcon';
 
 function useViewport() {
   const [vp, setVp] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
@@ -184,7 +185,7 @@ export function Focus() {
     >
       <div className="focus-bar flex items-center gap-1 rounded-full p-1.5 sm:gap-2 sm:p-2" role="toolbar" aria-label="Fokus-Steuerung">
         <BarButton label={settings.sound ? 'Ton aus' : 'Ton an'} onClick={() => setSettings({ sound: !settings.sound })} active={settings.sound}>
-          {settings.sound ? <Volume2 className="size-[18px]" /> : <VolumeX className="size-[18px] opacity-70" />}
+          <SwapIcon>{settings.sound ? <Volume2 className="size-[18px]" /> : <VolumeX className="size-[18px] opacity-70" />}</SwapIcon>
         </BarButton>
         <BarButton label="Musik" onClick={() => {
             unlockAudio();
@@ -206,7 +207,7 @@ export function Focus() {
           className="grid size-14 shrink-0 place-items-center rounded-full text-[#14122b] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] sm:size-16"
           style={{ background: `linear-gradient(160deg, #fff, ${c.soft})` }}
         >
-          {running ? <Pause className="size-6" fill="currentColor" /> : <Play className="ml-0.5 size-6" fill="currentColor" />}
+          <SwapIcon>{running ? <Pause className="size-6" fill="currentColor" /> : <Play className="ml-0.5 size-6" fill="currentColor" />}</SwapIcon>
         </motion.button>
         {isBreak ? (
           <BarButton label="Pause überspringen" onClick={() => focusActions.skipBreak()}>
@@ -256,7 +257,7 @@ export function Focus() {
         </BarButton>
         {fullscreenSupported() ? (
           <BarButton label={fs ? 'Vollbild verlassen' : 'Vollbild'} onClick={() => (fs ? void exitFullscreen() : void enterFullscreen({ lockLandscape: false }))}>
-            {fs ? <Minimize className="size-[18px]" /> : <Maximize className="size-[18px]" />}
+            <SwapIcon>{fs ? <Minimize className="size-[18px]" /> : <Maximize className="size-[18px]" />}</SwapIcon>
           </BarButton>
         ) : (
           <span className="size-11" aria-hidden />

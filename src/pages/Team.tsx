@@ -98,7 +98,7 @@ export function Team({ me }: { me: Member }) {
 
       <motion.section
         aria-label={typeof goalTitle === 'string' ? goalTitle : 'Unser gemeinsames Lernziel'}
-        className="glass sheen relative mb-4 overflow-hidden rounded-[24px] p-5 md:mb-6 md:rounded-[30px] md:p-8"
+        className="glass sheen relative mb-4 overflow-hidden rounded-[var(--r-card)] p-5 md:mb-6 md:rounded-[var(--r-card)] md:p-8"
         animate={complete ? { boxShadow: ['var(--ss-glass-shadow)', `var(--ss-glass-shadow), 0 0 0 2px ${alpha('#AADCCB', 0.8)}, 0 30px 80px -30px ${alpha('#AADCCB', 0.9)}`] } : {}}
         transition={{ duration: 1.2 }}
       >
@@ -144,7 +144,7 @@ export function Team({ me }: { me: Member }) {
           const r = progress.member(m.id);
           return (
             <Reveal as="li" key={m.id} delay={i * 0.05}>
-              <button type="button" onClick={() => navigate(`/team/${m.id}`)} className="card lift relative flex h-full w-full flex-col gap-4 overflow-hidden rounded-[24px] p-5 text-left">
+              <button type="button" onClick={() => navigate(`/team/${m.id}`)} className="card lift relative flex h-full w-full flex-col gap-4 overflow-hidden rounded-[var(--r-card)] p-5 text-left">
                 <span aria-hidden className="absolute -right-12 -top-12 size-40 rounded-full opacity-50" style={{ background: `radial-gradient(circle, ${m.color}, transparent 70%)` }} />
                 <div className="relative flex items-center gap-3">
                   <Avatar name={m.name} color={m.color} size={44} ring={m.id === me.id} />
@@ -189,7 +189,7 @@ export function Team({ me }: { me: Member }) {
           <h2 className="mb-3 text-[15px] font-semibold text-muted">Deaktivierte Personen</h2>
           <ul className="flex flex-wrap gap-2">
             {inactive.map((m) => (
-              <li key={m.id} className="card flex items-center gap-3 rounded-2xl py-2 pl-2 pr-2">
+              <li key={m.id} className="card nest-tight flex items-center gap-3 rounded-[24px] p-2 [--nest-pad:8px]">
                 <Avatar name={m.name} color={m.color} size={30} dimmed />
                 <span className="text-sm">{m.name}</span>
                 <Button size="sm" variant="ghost" onClick={() => void setMemberActive(m.id, true)}>
@@ -317,7 +317,7 @@ export function MemberDetail({ id, me }: { id: string; me: Member }) {
         <ArrowLeft className="size-4" aria-hidden /> Team
       </button>
 
-      <div className="glass relative mb-5 overflow-hidden rounded-[28px] p-5 md:p-7">
+      <div className="glass relative mb-5 overflow-hidden rounded-[var(--r-card)] p-5 md:p-7">
         <span aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(70% 120% at 0% 0%, ${alpha(member.color, 0.4)}, transparent 70%)` }} />
         <div className="relative flex flex-col gap-5 md:flex-row md:items-center">
           <ProgressRing ratio={r} color={member.color} size={132} stroke={12} sublabel={`Fortschritt ${member.name}`} />
@@ -326,7 +326,7 @@ export function MemberDetail({ id, me }: { id: string; me: Member }) {
               <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted">Name</span>
               <input
                 readOnly={!isSelf}
-                className="mt-1 w-full rounded-xl bg-transparent text-[28px] font-semibold tracking-tight outline-none focus:bg-surface/60 read-only:focus:bg-transparent md:text-[32px]"
+                className="mt-1 w-full rounded-[var(--nest,12px)] bg-transparent text-[28px] font-semibold tracking-tight outline-none focus:bg-surface/60 read-only:focus:bg-transparent md:text-[32px]"
                 value={name}
                 maxLength={LIMITS.memberName}
                 onChange={(e) => setName(e.target.value)}
@@ -404,7 +404,7 @@ export function MemberDetail({ id, me }: { id: string; me: Member }) {
             />
           </div>
           {viewingOther && (
-            <p className="mt-3 rounded-2xl bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-3 py-2 text-xs text-muted">
+            <p className="mt-3 rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-3 py-2 text-xs text-muted">
               {IS_APP
                 ? `Du siehst die Haken von ${member.name}. Abhaken kann nur ${member.name} selbst.`
                 : `Du siehst die Haken von ${member.name}. Änderungen hier betreffen ${member.name} – nicht dich.`}
@@ -440,6 +440,7 @@ export function MemberDetail({ id, me }: { id: string; me: Member }) {
           onClose={() => setRemoveOpen(false)}
           title={`${member.name} entfernen?`}
           confirmLabel="Entfernen"
+          hold="Zum Entfernen halten"
           testId="member-remove-confirm"
           onConfirm={() =>
             void api

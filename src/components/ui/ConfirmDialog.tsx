@@ -2,14 +2,18 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from './Button';
 import { Modal } from './Modal';
 import { TextField } from './Field';
+import { HoldButton } from './HoldButton';
+import { IS_APP } from '../../lib/edition';
 
 /**
  * Einheitliche Bestätigung für alle Aktionen mit Folgen (entfernen, löschen,
  * kündigen …): Titel, kurzer Text, „Abbrechen“ links, Aktion rechts. Mit
  * `typed` muss vorher ein Wort/Name abgetippt werden (endgültige Löschungen).
+ * Mit `hold` (nur App) wird die Aktion gedrückt gehalten statt angetippt –
+ * `hold` ist dann die Beschriftung, z. B. „Zum Entfernen halten“.
  */
 export function ConfirmDialog({
-  open, onClose, title, children, confirmLabel, onConfirm, tone = 'danger', typed, typedLabel, busy, testId,
+  open, onClose, title, children, confirmLabel, onConfirm, tone = 'danger', typed, typedLabel, busy, testId, hold,
 }: {
   open: boolean;
   onClose: () => void;
@@ -22,6 +26,7 @@ export function ConfirmDialog({
   typedLabel?: string;
   busy?: boolean;
   testId?: string;
+  hold?: string;
 }) {
   const [value, setValue] = useState('');
   useEffect(() => setValue(''), [open]);
@@ -36,9 +41,15 @@ export function ConfirmDialog({
           <Button variant="ghost" onClick={onClose}>
             Abbrechen
           </Button>
-          <Button variant={tone} disabled={!ok} loading={busy} onClick={() => onConfirm(value.trim())} data-testid={testId ?? 'confirm-dialog'}>
-            {confirmLabel}
-          </Button>
+          {hold && IS_APP ? (
+            <HoldButton variant={tone} disabled={!ok} loading={busy} onConfirm={() => onConfirm(value.trim())} data-testid={testId ?? 'confirm-dialog'}>
+              {hold}
+            </HoldButton>
+          ) : (
+            <Button variant={tone} disabled={!ok} loading={busy} onClick={() => onConfirm(value.trim())} data-testid={testId ?? 'confirm-dialog'}>
+              {confirmLabel}
+            </Button>
+          )}
         </>
       }
     >

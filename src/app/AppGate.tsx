@@ -107,7 +107,7 @@ export function PlusBanner() {
       ? 'Der Gruppenpass ist abgelaufen. Inhalte bleiben sichtbar, Änderungen sind nach einer Verlängerung wieder möglich.'
       : 'Der Gruppenpass ist abgelaufen. Inhalte bleiben sichtbar; die Person, die die Gruppe verwaltet, kann ihn verlängern.';
   return (
-    <div className="glass mb-4 flex items-center gap-3 rounded-[20px] py-2.5 pl-4 pr-2 text-[13.5px]" data-testid="plus-banner">
+    <div className="glass mb-4 flex items-center gap-3 rounded-[var(--r-card)] py-2.5 pl-4 pr-2 text-[13.5px]" data-testid="plus-banner">
       <Eye className="size-5 shrink-0 text-accent" aria-hidden />
       <span className="min-w-0 flex-1 leading-snug">
         <strong className="font-semibold">Nur-Lesen-Modus.</strong> <span className="text-muted">{text}</span>

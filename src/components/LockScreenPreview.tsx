@@ -45,7 +45,7 @@ export function LockScreenPreview({
         whileInView={{ opacity: 1, y: 0, scale: 1 }}
         viewport={{ once: true }}
         transition={{ type: 'spring', stiffness: 260, damping: 22, delay: 0.25 }}
-        className={`glass mat-float relative mx-auto flex w-full max-w-[420px] items-start gap-3 rounded-[20px] px-3.5 py-3 text-left ${compact ? 'mt-4' : 'mt-6'}`}
+        className={`glass mat-float relative mx-auto flex w-full max-w-[420px] items-start gap-3 rounded-[var(--r-card)] px-3.5 py-3 text-left ${compact ? 'mt-4' : 'mt-6'}`}
         aria-label={`Beispiel einer Benachrichtigung: ${title} – ${body}`}
       >
         <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#0f1424] shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]">

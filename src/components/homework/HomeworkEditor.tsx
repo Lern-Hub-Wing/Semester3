@@ -242,7 +242,7 @@ function EditorBody({ id, onClose }: { id?: UUID; onClose: () => void }) {
               <TextField label="Abgabe" type="date" value={f.due} min={id ? undefined : today} onChange={(e) => set({ due: e.target.value })} required />
             </div>
 
-            <details className="group rounded-[18px] border border-line px-4 py-3" open={!!id || undefined}>
+            <details className="group rounded-[var(--nest)] border border-line px-4 py-3" open={!!id || undefined}>
               <summary className="cursor-pointer select-none text-[14px] font-medium">Weitere Angaben</summary>
               <div className="mt-4 flex flex-col gap-4">
                 <TextArea label="Beschreibung" value={f.description} onChange={(e) => set({ description: e.target.value })} maxLength={4000} rows={3} />
@@ -315,7 +315,7 @@ function EditorBody({ id, onClose }: { id?: UUID; onClose: () => void }) {
               </div>
             )}
 
-            <div className="rounded-[18px] border border-line px-4 py-3">
+            <div className="rounded-[var(--nest)] border border-line px-4 py-3">
               <div className="flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-[14px] font-medium">
                   <CalendarRange className="size-4 text-accent" aria-hidden />
@@ -387,7 +387,7 @@ function EditorBody({ id, onClose }: { id?: UUID; onClose: () => void }) {
                 <HomeworkCalendar window={window} due={f.due} today={today} examDays={ctx.examDays} color={color} units={[...(f.planUnits ? f.preview : []), ...Object.values(f.unitDates)]} />
               </>
             ) : (
-              <div className="grid h-full min-h-40 place-items-center rounded-[18px] border border-dashed border-line p-4 text-center text-[13px] text-muted">
+              <div className="grid h-full min-h-40 place-items-center rounded-[var(--nest)] border border-dashed border-line p-4 text-center text-[13px] text-muted">
                 <CalendarRange className="mb-2 size-6" aria-hidden />
               </div>
             )}

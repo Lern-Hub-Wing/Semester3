@@ -16,6 +16,7 @@ import {
 import { getRemember } from './authStorage';
 import { passwordProblem } from './api';
 import { emailSuggestion } from './emailHint';
+import { SwapIcon } from '../components/ui/SwapIcon';
 
 /** Rechtstexte (vor der Veröffentlichung als GitHub-Variablen setzen) */
 const PRIVACY_URL = (import.meta.env.VITE_APP_PRIVACY_URL ?? '').trim();
@@ -62,7 +63,7 @@ export function AuthFrame({ title, subtitle, children, wide }: { title: string; 
           </p>
         )}
         <motion.div
-          className="glass mt-6 w-full rounded-[28px] p-5 md:p-6"
+          className="glass mt-6 w-full rounded-[var(--r-card)] p-5 md:p-6"
           initial={reduce ? false : { opacity: 0, y: 24, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ type: 'spring', stiffness: 170, damping: 22, delay: reduce ? 0 : 0.18 }}
@@ -79,7 +80,7 @@ function Notice({ tone = 'info', children }: { tone?: 'info' | 'error' | 'succes
   return (
     <p
       role={tone === 'error' ? 'alert' : 'status'}
-      className="rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-snug"
+      className="rounded-[var(--nest,16px)] px-3.5 py-2.5 text-[13.5px] leading-snug"
       style={{ background: `color-mix(in srgb, ${color} 13%, transparent)`, color: tone === 'error' ? color : undefined }}
     >
       {children}
@@ -348,7 +349,7 @@ export function AuthScreen() {
               aria-label={showPw ? 'Passwort verbergen' : 'Passwort anzeigen'}
               className="absolute right-1.5 top-[30px] grid size-9 place-items-center rounded-full text-muted hover:text-ink"
             >
-              {showPw ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}
+              <SwapIcon>{showPw ? <EyeOff className="size-[18px]" aria-hidden /> : <Eye className="size-[18px]" aria-hidden />}</SwapIcon>
             </button>
           </div>
         )}

@@ -33,7 +33,7 @@ export function HomeworkDashCard({ me, className = '' }: { me: Member; className
   if (!available) return null;
 
   return (
-    <Card className={`flex h-full flex-col rounded-[20px] p-5 ${className}`} data-testid="homework-card">
+    <Card className={`flex h-full flex-col p-5 ${className}`} data-testid="homework-card">
       {/* Ganze Kopfzeile führt zu den Hausaufgaben */}
       <Link to="/hausaufgaben" className="group flex items-center gap-2.5">
         <BookOpen className="size-[18px] text-ink" aria-hidden />
@@ -50,7 +50,7 @@ export function HomeworkDashCard({ me, className = '' }: { me: Member; className
           {todayUnits.map((u) => {
             const hw = homework[u.homework_id]!;
             return (
-              <li key={u.id} className="flex items-center gap-3 rounded-[16px] bg-[color-mix(in_srgb,var(--ss-accent)_8%,transparent)] px-2.5 py-2">
+              <li key={u.id} className="flex items-center gap-3 rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-accent)_8%,transparent)] px-2.5 py-2">
                 <TaskCheckbox size={22} checked={false} color={me.color} label={`${hw.title}: ${u.title} erledigt`} onChange={(v) => void setHomeworkDone(hw.id, u.id, me.id, v)} />
                 <Link to="/hausaufgaben" className="min-w-0 flex-1">
                   <span className="block truncate text-[14px] font-medium">{hw.title}</span>
@@ -63,7 +63,7 @@ export function HomeworkDashCard({ me, className = '' }: { me: Member; className
             const m = modules[h.module_id];
             const overdue = h.due_date < today;
             return (
-              <li key={h.id} className="flex items-center gap-3 rounded-[16px] px-2.5 py-2">
+              <li key={h.id} className="flex items-center gap-3 rounded-[var(--nest)] px-2.5 py-2">
                 <TaskCheckbox size={22} checked={false} color={me.color} label={`${h.title} erledigt`} onChange={(v) => void setHomeworkDone(h.id, h.id, me.id, v)} />
                 <Link to="/hausaufgaben" className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5">

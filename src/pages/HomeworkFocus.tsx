@@ -24,6 +24,7 @@ import { RollingDigits } from '../components/FocusPanel';
 import { BarButton, FocusBackdrop } from '../components/focus/FocusChrome';
 import { FocusSettingsPanel } from '../components/focus/FocusSettingsPanel';
 import { TaskCheckbox } from '../components/ui/TaskCheckbox';
+import { SwapIcon } from '../components/ui/SwapIcon';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -181,7 +182,7 @@ export function HomeworkFocus({ homeworkId, me }: { homeworkId: string; me: Memb
         </span>
         {fullscreenSupported() ? (
           <BarButton label={fs ? 'Vollbild verlassen' : 'Vollbild'} onClick={() => (fs ? void exitFullscreen() : void enterFullscreen({ lockLandscape: false }))}>
-            {fs ? <Minimize className="size-[18px]" /> : <Maximize className="size-[18px]" />}
+            <SwapIcon>{fs ? <Minimize className="size-[18px]" /> : <Maximize className="size-[18px]" />}</SwapIcon>
           </BarButton>
         ) : (
           <span className="size-11" aria-hidden />
@@ -232,7 +233,7 @@ export function HomeworkFocus({ homeworkId, me }: { homeworkId: string; me: Memb
             className="grid size-14 shrink-0 place-items-center rounded-full text-[#14122b] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.6)] sm:size-16"
             style={{ background: `linear-gradient(160deg, #fff, ${alpha(color, 0.9)})` }}
           >
-            {running ? <Pause className="size-6" fill="currentColor" /> : <Play className="ml-0.5 size-6" fill="currentColor" />}
+            <SwapIcon>{running ? <Pause className="size-6" fill="currentColor" /> : <Play className="ml-0.5 size-6" fill="currentColor" />}</SwapIcon>
           </motion.button>
           <BarButton label="Fertig – Lernzeit speichern" onClick={() => void finish()}>
             <Square className="size-4" />
@@ -280,7 +281,7 @@ export function HomeworkFocus({ homeworkId, me }: { homeworkId: string; me: Memb
       <AnimatePresence>
         {ask !== null && (
           <motion.div className="absolute inset-0 z-40 grid place-items-center bg-black/55 p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <div role="alertdialog" aria-label="Hausaufgabe abhaken?" className="focus-panel w-full max-w-sm rounded-[26px] p-6 text-center" data-panel>
+            <div role="alertdialog" aria-label="Hausaufgabe abhaken?" className="focus-panel w-full max-w-sm rounded-[26px] p-6 text-center [--nest:13px]" data-panel>
               <CheckCircle2 className="mx-auto size-10" style={{ color }} aria-hidden />
               <p className="mt-3 text-[17px] font-semibold">{ask >= MIN_SESSION_SEC ? `${Math.round(ask / 60)} Min. gelernt` : 'Gut gemacht'}</p>
               <p className="mt-1 text-[14px] text-white/75">Ist „{hw.title}“ damit erledigt?</p>

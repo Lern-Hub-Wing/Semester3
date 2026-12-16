@@ -23,6 +23,7 @@ import { navigate } from '../lib/router';
 import { elapsedOf, formatElapsed } from '../lib/stopwatch';
 import { stopwatchActions, useStopwatch } from '../store/stopwatch';
 import { LinkedText } from '../components/ui/LinkedText';
+import { useHandoff } from '../hooks/useHandoff';
 
 /** Hausaufgaben-Zähler öffnen (läuft schon einer für diese Hausaufgabe, geht er weiter) */
 function startHomeworkFocus(id: string, moduleId: string, memberId: string) {
@@ -35,6 +36,7 @@ type Filter = 'offen' | 'erledigt' | 'alle';
 /** Hausaufgaben: offen / überfällig / erledigt – Erledigt-Status je Person. */
 export function Homework({ me }: { me: Member }) {
   const available = useHomework((s) => s.available);
+  const handoff = useHandoff(available === null);
   const homework = useHomework((s) => s.homework);
   const parts = useHomework((s) => s.parts);
   const completions = useHomework((s) => s.completions);
@@ -77,13 +79,13 @@ export function Homework({ me }: { me: Member }) {
 
       {available === null ? (
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-28 rounded-[26px]" />
-          <Skeleton className="h-28 rounded-[26px]" />
+          <Skeleton className="h-28 rounded-[var(--r-card)]" />
+          <Skeleton className="h-28 rounded-[var(--r-card)]" />
         </div>
       ) : available === false ? (
         <HomeworkSetupHint />
       ) : shown.length === 0 ? (
-        <Card className="p-6">
+        <Card className={`p-6 ${handoff}`}>
           <EmptyState
             icon={<NotebookPen />}
             title={filter === 'erledigt' ? 'Noch nichts erledigt' : 'Keine offenen Hausaufgaben'}
@@ -91,7 +93,7 @@ export function Homework({ me }: { me: Member }) {
           />
         </Card>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className={`flex flex-col gap-6 ${handoff}`}>
           {overdue.length > 0 && (
             <section aria-label="Überfällig">
               <h2 className="eyebrow mb-3 flex items-center gap-2 !text-danger">

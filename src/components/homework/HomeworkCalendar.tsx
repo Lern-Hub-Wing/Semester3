@@ -47,7 +47,7 @@ export function HomeworkCalendar({ window, due, units, today, examDays = [], col
                   data-work={isWork || undefined}
                   data-due={isDue || undefined}
                   data-units={n || undefined}
-                  className={`relative grid aspect-square place-items-center rounded-[10px] text-[12.5px] ${isDue ? 'font-semibold text-white' : isWork ? 'text-ink' : 'text-faint'}`}
+                  className={`relative grid aspect-square place-items-center rounded-[var(--nest,10px)] text-[12.5px] ${isDue ? 'font-semibold text-white' : isWork ? 'text-ink' : 'text-faint'}`}
                   style={{
                     background: isDue ? 'var(--ss-danger)' : isWork ? `color-mix(in srgb, ${color} 16%, transparent)` : undefined,
                     boxShadow: d === today ? `inset 0 0 0 1.5px ${color}` : undefined,

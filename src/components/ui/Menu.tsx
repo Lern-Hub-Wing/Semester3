@@ -4,6 +4,7 @@ import { PresenceDiv } from './PresenceDiv';
 import { EllipsisVertical } from 'lucide-react';
 import { IconButton } from './Button';
 import { haptic } from '../../lib/haptics';
+import { spring } from '../../lib/motion';
 
 export interface MenuItem {
   label: string;
@@ -55,11 +56,13 @@ export function Menu({ items, label = 'Weitere Aktionen', align = 'right' }: { i
         {open && (
           <PresenceDiv
             role="menu"
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: -2 }}
-            transition={{ duration: 0.16 }}
-            className={`glass glass-strong absolute top-10 z-50 min-w-[210px] origin-top-right rounded-2xl p-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}
+            // Wächst aus dem Knopf heraus, der es geöffnet hat (Ursprung = Knopfmitte)
+            initial={{ opacity: 0, scale: 0.5, filter: 'blur(3px)' }}
+            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, scale: 0.6, filter: 'blur(2px)', transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }}
+            transition={spring.comp}
+            style={{ transformOrigin: align === 'right' ? 'calc(100% - 18px) -22px' : '18px -22px' }}
+            className={`glass glass-strong nest-pop absolute top-10 z-50 min-w-[210px] rounded-[var(--r-pop)] p-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}
           >
             {visible.map((item) => (
               <button
@@ -70,7 +73,7 @@ export function Menu({ items, label = 'Weitere Aktionen', align = 'right' }: { i
                   setOpen(false);
                   item.onSelect();
                 }}
-                className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)] ${
+                className={`flex w-full items-center gap-2.5 rounded-[var(--nest)] px-3 py-2.5 text-left text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)] focus-visible:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)] ${
                   item.danger ? 'text-danger' : 'text-ink'
                 }`}
               >

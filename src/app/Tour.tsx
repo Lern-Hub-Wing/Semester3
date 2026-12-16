@@ -460,7 +460,7 @@ function TourOverlay() {
       <motion.div
         ref={cardRef}
         key={step.id}
-        className="glass mat-float pointer-events-auto absolute w-[min(360px,calc(100vw-24px))] rounded-[24px] p-5"
+        className="glass mat-float pointer-events-auto absolute w-[min(360px,calc(100vw-24px))] rounded-[var(--r-card)] p-5"
         initial={reduce ? false : { opacity: 0, y: 14, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1, left: cx, top: cy }}
         transition={reduce ? { duration: 0 } : { opacity: { duration: 0.25 }, y: { type: 'spring', stiffness: 260, damping: 22 }, scale: { duration: 0.25 }, left: spring, top: spring }}

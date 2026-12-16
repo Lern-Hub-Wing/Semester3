@@ -77,7 +77,7 @@ export function PlanCheckout({ tier, onDone, compact }: { tier: 'solo' | 'group'
               aria-checked={on}
               onClick={() => setPlan(o.id)}
               data-testid={`offer-${o.id}`}
-              className={`relative rounded-[18px] border p-3 text-left transition-[border-color,background-color,transform] duration-200 active:scale-[0.98] ${
+              className={`relative rounded-[var(--nest,18px)] border p-3 text-left transition-[border-color,background-color,transform] duration-200 active:scale-[0.98] ${
                 on ? 'border-[var(--ss-accent)] bg-[color-mix(in_srgb,var(--ss-accent)_10%,transparent)]' : 'border-line hover:bg-[color-mix(in_srgb,var(--ss-text)_4%,transparent)]'
               }`}
             >
@@ -102,7 +102,7 @@ export function PlanCheckout({ tier, onDone, compact }: { tier: 'solo' | 'group'
             key="done"
             initial={reduce ? false : { opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="flex items-center justify-center gap-2 rounded-2xl bg-[color-mix(in_srgb,#2FA58B_14%,transparent)] px-4 py-3 text-[14.5px] font-semibold text-[#2FA58B]"
+            className="flex items-center justify-center gap-2 rounded-[var(--nest,16px)] bg-[color-mix(in_srgb,#2FA58B_14%,transparent)] px-4 py-3 text-[14.5px] font-semibold text-[#2FA58B]"
             data-testid="checkout-done"
           >
             <Check className="size-5" aria-hidden /> Freigeschaltet
@@ -110,7 +110,7 @@ export function PlanCheckout({ tier, onDone, compact }: { tier: 'solo' | 'group'
         ) : beta ? (
           <motion.div key="buy" className="flex flex-col gap-2" exit={{ opacity: 0 }}>
             {error && (
-              <p role="alert" className="rounded-2xl bg-[color-mix(in_srgb,var(--ss-danger)_12%,transparent)] px-3.5 py-2.5 text-[13px] text-danger">
+              <p role="alert" className="rounded-[var(--nest,16px)] bg-[color-mix(in_srgb,var(--ss-danger)_12%,transparent)] px-3.5 py-2.5 text-[13px] text-danger">
                 {error}
               </p>
             )}
@@ -123,7 +123,7 @@ export function PlanCheckout({ tier, onDone, compact }: { tier: 'solo' | 'group'
             </p>
           </motion.div>
         ) : (
-          <motion.p key="closed" className="rounded-2xl border border-line px-3.5 py-2.5 text-[13px] text-muted" data-testid="checkout-closed">
+          <motion.p key="closed" className="rounded-[var(--nest,16px)] border border-line px-3.5 py-2.5 text-[13px] text-muted" data-testid="checkout-closed">
             Käufe sind gerade noch nicht geöffnet. Wir melden uns, sobald es losgeht.
           </motion.p>
         )}

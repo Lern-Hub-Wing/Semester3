@@ -21,7 +21,7 @@ export function Toasts() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.94, transition: { duration: 0.2 } }}
             transition={spring.moment}
-            className="glass mat-float pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[22px] px-4 py-3 text-sm"
+            className="glass mat-float pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-[var(--r-card)] px-4 py-3 text-sm"
           >
             {t.kind === 'success' ? (
               <CircleCheck className="size-5 shrink-0 text-success" aria-hidden />
@@ -35,7 +35,7 @@ export function Toasts() {
               <button
                 type="button"
                 data-testid="toast-action"
-                className="shrink-0 rounded-lg px-2 py-1 font-semibold text-accent hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
+                className="shrink-0 rounded-[var(--nest)] px-2.5 py-1.5 font-semibold text-accent hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
                 onClick={() => {
                   t.action!.run();
                   dismiss(t.id);
@@ -44,7 +44,7 @@ export function Toasts() {
                 {t.action.label}
               </button>
             )}
-            <button type="button" aria-label="Meldung schließen" onClick={() => dismiss(t.id)} className="-mr-1 shrink-0 rounded-lg p-1 text-muted hover:text-ink">
+            <button type="button" aria-label="Meldung schließen" onClick={() => dismiss(t.id)} className="-mr-1.5 grid size-9 shrink-0 place-items-center rounded-full text-muted hover:text-ink">
               <X className="size-4" />
             </button>
           </motion.div>
