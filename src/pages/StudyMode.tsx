@@ -21,6 +21,7 @@ import { useFocus } from '../store/focus';
 import { loadFocusImage, saveFocusImage } from '../lib/focusLook';
 import { splitStudyPatch, withSharedLook } from '../lib/clockLook';
 import { ContrastWarning, SharedLookNote } from '../components/focus/LookNotes';
+import { SwapIcon } from '../components/ui/SwapIcon';
 
 const HIDE_AFTER_MS = 3500;
 
@@ -221,7 +222,7 @@ export function StudyMode() {
         </RoundButton>
         {fullscreenSupported() && (
           <RoundButton label={fullscreen ? 'Vollbild verlassen' : 'Vollbild'} onClick={() => void toggleFullscreen()}>
-            {fullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
+            <SwapIcon>{fullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}</SwapIcon>
           </RoundButton>
         )}
         <RoundButton label="Lernmodus beenden" onClick={leave}>
@@ -490,7 +491,7 @@ function SettingsPanel({
       exit={{ x: '105%' }}
       transition={{ type: 'spring', stiffness: 380, damping: 38 }}
       onPointerDown={(e) => e.stopPropagation()}
-      className="glass glass-strong absolute bottom-2 right-2 top-2 z-10 flex w-[min(380px,calc(100vw-16px))] flex-col rounded-[26px] text-ink"
+      className="glass glass-strong absolute bottom-2 right-2 top-2 z-10 flex w-[min(380px,calc(100vw-16px))] flex-col rounded-[var(--r-card)] text-ink"
     >
       <header className="flex items-center gap-2 px-5 pb-2 pt-4">
         <h2 className="flex-1 text-[17px] font-semibold">Darstellung</h2>
@@ -521,7 +522,7 @@ function SettingsPanel({
                   void loadClockFont(f.id);
                   onChange({ font: f.id, weight: f.defaultWeight });
                 }}
-                className={`flex items-center justify-between rounded-2xl border px-3 py-2.5 text-left transition-colors ${settings.font === f.id ? 'lens border-transparent' : 'border-line hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]'}`}
+                className={`flex items-center justify-between rounded-[var(--nest)] border px-3 py-2.5 text-left transition-colors ${settings.font === f.id ? 'lens border-transparent' : 'border-line hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]'}`}
               >
                 <span className="text-[13px] font-medium">{f.label}</span>
                 <span className="text-lg leading-none" style={{ fontFamily: f.family, fontWeight: f.defaultWeight }}>
@@ -567,7 +568,7 @@ function SettingsPanel({
                     key={g.id}
                     type="button"
                     onClick={() => onChange({ gradient: g.colors, gradientAngle: g.angle })}
-                    className="flex h-14 items-end rounded-xl p-1.5 text-[11px] font-semibold text-white shadow-sm"
+                    className="flex h-14 items-end rounded-[var(--nest)] p-1.5 text-[11px] font-semibold text-white shadow-sm"
                     style={{ background: `linear-gradient(${g.angle}deg, ${g.colors.join(', ')})`, textShadow: '0 1px 2px rgba(0,0,0,.4)' }}
                     aria-label={`Verlauf ${g.label}`}
                   >
@@ -603,13 +604,13 @@ function SettingsPanel({
           )}
           {settings.background === 'image' && (
             <>
-              {image && <img src={image} alt="Aktuelles Hintergrundbild" className="h-24 w-full rounded-xl object-cover" />}
+              {image && <img src={image} alt="Aktuelles Hintergrundbild" className="h-24 w-full rounded-[var(--nest)] object-cover" />}
               <div className="flex gap-2">
-                <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line px-3 py-2 text-sm font-medium hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]">
+                <button type="button" onClick={() => fileRef.current?.click()} className="flex flex-1 items-center justify-center gap-2 rounded-[var(--nest)] border border-line px-3 py-2 text-sm font-medium hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]">
                   <ImagePlus className="size-4" /> {image ? 'Anderes Bild' : 'Bild wählen'}
                 </button>
                 {image && (
-                  <button type="button" onClick={() => (onImage(null), onChange({ background: 'aurora' }))} className="grid size-10 place-items-center rounded-xl border border-line hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]" aria-label="Bild entfernen">
+                  <button type="button" onClick={() => (onImage(null), onChange({ background: 'aurora' }))} className="grid size-10 place-items-center rounded-[var(--nest)] border border-line hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]" aria-label="Bild entfernen">
                     <Trash2 className="size-4" />
                   </button>
                 )}

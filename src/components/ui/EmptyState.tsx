@@ -8,7 +8,7 @@ export function EmptyState({ icon, title, text, action, compact }: { icon: React
   if (compact)
     return (
       <div className="empty-quiet flex flex-col gap-2.5">
-        <div className="flex items-center gap-3 rounded-[18px] bg-[color-mix(in_srgb,var(--ss-text)_3.5%,transparent)] px-3.5 py-3">
+        <div className="flex items-center gap-3 rounded-[var(--nest,18px)] bg-[color-mix(in_srgb,var(--ss-text)_3.5%,transparent)] px-3.5 py-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--ss-accent-soft)] text-accent [&>svg]:!size-[18px]" aria-hidden>
             {icon}
           </span>

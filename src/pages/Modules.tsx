@@ -77,12 +77,12 @@ export function Modules({ me }: { me: Member }) {
             const past = exam ? null : [...active].reverse().find((e) => e.module_id === m.id) ?? null;
             return (
               <Reveal as="li" key={m.id} delay={Math.min(i * 0.04, 0.2)}>
-                <article className="subject-card card lift relative flex h-full flex-col rounded-[22px] p-5" style={{ '--subject': m.color } as React.CSSProperties} data-testid="subject-card">
+                <article className="subject-card card lift relative flex h-full flex-col rounded-[var(--r-card)] p-5" style={{ '--subject': m.color } as React.CSSProperties} data-testid="subject-card">
                   <div className="flex items-start gap-3">
                     <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: m.color }} aria-hidden />
                     <div className="min-w-0 flex-1">
                       {/* Ganze Karte öffnet das Fach (gestreckter Link); Knöpfe liegen darüber */}
-                      <Link to={`/faecher/${m.id}`} className="block text-[17px] font-semibold leading-snug tracking-tight after:absolute after:inset-0 after:rounded-[22px] after:content-['']">
+                      <Link to={`/faecher/${m.id}`} className="block text-[17px] font-semibold leading-snug tracking-tight after:absolute after:inset-0 after:rounded-[var(--r-card)] after:content-['']">
                         {m.name}
                       </Link>
                       <p className="mt-0.5 text-[13px] text-muted">{mine.total === 0 ? 'Noch keine Aufgaben' : `${mine.total - mine.done} offen · ${mine.total} ${mine.total === 1 ? 'Aufgabe' : 'Aufgaben'}`}</p>
@@ -119,8 +119,8 @@ function ExamLine({ exam, past, now, onAdd, onEdit }: { exam: Exam | null; past:
   const shown = exam ?? past;
   if (!shown) {
     return (
-      <button type="button" onClick={onAdd} className="relative z-[1] mt-4 flex w-full items-center gap-3 rounded-2xl border border-dashed border-[var(--ss-edge-strong)] px-3 py-2.5 text-left text-[13px] font-medium text-muted transition-colors hover:text-ink" data-testid="exam-add">
-        <span className="grid size-10 place-items-center rounded-xl bg-[var(--ss-surface-2)]">
+      <button type="button" onClick={onAdd} className="nest-box relative z-[1] mt-4 flex w-full items-center gap-3 border border-dashed [--nest-gap:11px] border-[var(--ss-edge-strong)] px-3 py-2.5 text-left text-[13px] font-medium text-muted transition-colors hover:text-ink" data-testid="exam-add">
+        <span className="grid size-10 place-items-center rounded-[var(--nest)] bg-[var(--ss-surface-2)]">
           <GraduationCap className="size-4" aria-hidden />
         </span>
         Prüfungstermin eintragen
@@ -136,11 +136,11 @@ function ExamLine({ exam, past, now, onAdd, onEdit }: { exam: Exam | null; past:
     <button
       type="button"
       onClick={() => onEdit(shown)}
-      className={`subject-exam relative z-[1] mt-4 flex w-full items-center gap-3 rounded-2xl p-2.5 pr-3 text-left ${exam ? '' : 'opacity-60'}`}
+      className={`subject-exam nest-box relative z-[1] mt-4 flex w-full items-center gap-3 p-2.5 pr-3 [--nest-gap:10px] text-left ${exam ? '' : 'opacity-60'}`}
       aria-label={`Prüfung ${formatInstant(shown.starts_at, { weekday: 'long', day: 'numeric', month: 'long' }, shown.timezone)} bearbeiten`}
       data-testid="subject-exam"
     >
-      <span className="subject-exam-date grid w-11 shrink-0 place-items-center rounded-xl py-1.5 text-center">
+      <span className="subject-exam-date grid w-11 shrink-0 place-items-center rounded-[var(--nest)] py-1.5 text-center">
         <span className="text-[10px] font-semibold uppercase leading-none">{formatInstant(shown.starts_at, { month: 'short' }, shown.timezone).replace('.', '')}</span>
         <span className="num mt-0.5 text-[19px] font-semibold leading-none">{formatInstant(shown.starts_at, { day: 'numeric' }, shown.timezone)}</span>
       </span>
@@ -276,7 +276,7 @@ export function ModuleDetail({ id, me }: { id: string; me: Member }) {
       <button type="button" onClick={() => navigate('/faecher')} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden /> Fächer
       </button>
-      <div className="subject-hero card relative mb-5 overflow-hidden rounded-[24px] p-5 md:p-7" style={{ '--subject': mod.color } as React.CSSProperties}>
+      <div className="subject-hero card relative mb-5 overflow-hidden rounded-[var(--r-card)] p-5 md:p-7" style={{ '--subject': mod.color } as React.CSSProperties}>
         <div className="relative flex flex-wrap items-start gap-4">
           {/* Titel bekommt Vorrang: auf schmalen Bildschirmen rutschen die Knöpfe darunter statt darüber */}
           <div className="min-w-[min(100%,15rem)] flex-1">

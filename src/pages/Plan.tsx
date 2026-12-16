@@ -175,7 +175,7 @@ export function Plan({ me }: { me: Member }) {
         }
       />
 
-      <div className="glass mat-nav z-10 mb-4 flex flex-col gap-3 rounded-[26px] p-2.5 md:sticky md:top-[68px] md:flex-row md:flex-wrap md:items-center">
+      <div className="glass mat-nav z-10 mb-4 flex flex-col gap-3 rounded-[27px] p-2.5 [--nest:16px] md:sticky md:rounded-[29px] md:[--nest:18px] md:top-[68px] md:flex-row md:flex-wrap md:items-center">
         <Segmented label="Ansicht" value={view} onChange={(v) => setQuery({ ansicht: v })} options={VIEWS} size={mobile ? 'sm' : 'md'} dense={mobile} className="w-full md:w-auto" />
         {view !== 'liste' && view !== 'timeline' && (
           <div className="flex min-w-0 items-center gap-1 md:flex-1">
@@ -194,7 +194,7 @@ export function Plan({ me }: { me: Member }) {
         <div className={`grid grid-cols-2 gap-1.5 md:w-full xl:ml-auto xl:flex xl:w-auto xl:items-center ${view === 'timeline' ? 'hidden' : ''}`}>
           <select
             aria-label="Nach Modul filtern"
-            className="field !h-9 !min-h-9 !rounded-xl !py-0 text-[13px] xl:!w-auto xl:max-w-[220px]"
+            className="field !h-9 !min-h-9 !py-0 text-[13px] xl:!w-auto xl:max-w-[220px]"
             value={moduleFilter ?? ''}
             onChange={(e) => setQuery({ modul: e.target.value || null })}
           >
@@ -207,7 +207,7 @@ export function Plan({ me }: { me: Member }) {
           </select>
           <select
             aria-label="Nach Status filtern"
-            className="field !h-9 !min-h-9 !rounded-xl !py-0 text-[13px] xl:!w-auto"
+            className="field !h-9 !min-h-9 !py-0 text-[13px] xl:!w-auto"
             value={status}
             onChange={(e) => setQuery({ status: e.target.value === 'alle' ? null : e.target.value })}
           >
@@ -391,7 +391,7 @@ function MonthMobile({ date, today, info, me, members, spans }: { date: ISODate;
   const allViews = useTaskViews();
   return (
     <div className="flex flex-col gap-4">
-      <div className="card rounded-[var(--radius-card)] p-2">
+      <div className="card nest-tight rounded-[var(--radius-card)] p-2 [--nest-pad:8px]">
         <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-muted">
           {['M', 'D', 'M', 'D', 'F', 'S', 'S'].map((d, i) => (
             <div key={i} className="py-1.5">
@@ -410,7 +410,7 @@ function MonthMobile({ date, today, info, me, members, spans }: { date: ISODate;
                 onClick={() => setQuery({ datum: d })}
                 aria-label={formatISODate(d, { weekday: 'long', day: 'numeric', month: 'long' })}
                 aria-pressed={isSel}
-                className={`relative mx-auto flex h-12 w-full max-w-[46px] flex-col items-center justify-center gap-1 rounded-2xl ${isSel ? 'bg-ink text-canvas' : ''} ${
+                className={`relative mx-auto flex h-12 w-full max-w-[46px] flex-col items-center justify-center gap-1 rounded-[var(--nest)] ${isSel ? 'bg-ink text-canvas' : ''} ${
                   !isSameMonth(d, date) ? 'opacity-35' : ''
                 }`}
               >
@@ -460,9 +460,9 @@ function WeekGrid({ date, today, info, onDrop, spans }: { date: ISODate; today: 
               setOver(null);
               onDrop(d)(e);
             }}
-            className={`card flex min-h-[420px] flex-col gap-1.5 rounded-[20px] p-2 transition-colors ${over === d ? '!border-accent' : ''} ${d === today ? 'ring-2 ring-[color-mix(in_srgb,var(--ss-accent)_40%,transparent)]' : ''}`}
+            className={`card nest-tight flex min-h-[420px] flex-col gap-1.5 rounded-[var(--r-card)] p-2 [--nest-pad:8px] transition-colors ${over === d ? '!border-accent' : ''} ${d === today ? 'ring-2 ring-[color-mix(in_srgb,var(--ss-accent)_40%,transparent)]' : ''}`}
           >
-            <button type="button" onClick={() => setQuery({ ansicht: 'tag', datum: d })} className="flex items-center gap-2 rounded-xl px-1.5 py-1 text-left hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]">
+            <button type="button" onClick={() => setQuery({ ansicht: 'tag', datum: d })} className="flex items-center gap-2 rounded-[var(--nest)] px-1.5 py-1 text-left hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]">
               <span className="text-[11px] font-semibold uppercase text-muted">{formatISODate(d, { weekday: 'short' })}</span>
               <span className="num text-lg font-semibold">{Number(d.slice(8))}</span>
               <span className="ml-auto">
@@ -476,7 +476,7 @@ function WeekGrid({ date, today, info, onDrop, spans }: { date: ISODate; today: 
             {di.entries.map((e) => (
               <EntryChip key={e.id} entry={e} info={di} />
             ))}
-            <button type="button" onClick={() => openEditor({ date: d })} className="mt-auto flex items-center justify-center gap-1 rounded-xl py-2 text-xs font-medium text-muted hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]">
+            <button type="button" onClick={() => openEditor({ date: d })} className="mt-auto flex items-center justify-center gap-1 rounded-[var(--nest)] py-2 text-xs font-medium text-muted hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]">
               <Plus className="size-3.5" aria-hidden /> Lerntag
             </button>
           </div>
@@ -504,9 +504,9 @@ function WeekMobile({ date, today, info, spans }: { date: ISODate; today: ISODat
             <button
               type="button"
               onClick={() => setQuery({ ansicht: 'tag', datum: d })}
-              className={`card flex w-full items-center gap-3 rounded-[20px] p-3.5 text-left active:scale-[0.99] ${isToday ? 'ring-2 ring-[color-mix(in_srgb,var(--ss-accent)_45%,transparent)]' : ''}`}
+              className={`card flex w-full items-center gap-3 rounded-[var(--r-card)] p-3.5 text-left active:scale-[0.99] ${isToday ? 'ring-2 ring-[color-mix(in_srgb,var(--ss-accent)_45%,transparent)]' : ''}`}
             >
-              <span className={`grid w-12 shrink-0 place-items-center rounded-2xl py-1.5 ${isToday ? 'bg-ink text-canvas' : 'lens'}`}>
+              <span className={`grid w-12 shrink-0 place-items-center rounded-[var(--nest)] py-1.5 ${isToday ? 'bg-ink text-canvas' : 'lens'}`}>
                 <span className="text-[11px] font-semibold uppercase opacity-70">{formatISODate(d, { weekday: 'short' })}</span>
                 <span className="num text-xl font-semibold leading-tight">{Number(d.slice(8))}</span>
               </span>

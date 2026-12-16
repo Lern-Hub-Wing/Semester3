@@ -41,7 +41,7 @@ export function ColorPicker({ value, onChange, label = 'Farbe' }: Props) {
         <HexColorPicker color={isHexColor(value) ? value : '#AFC5F5'} onChange={(c) => onChange(normalizeHex(c))} />
       </div>
       <div className="flex items-center gap-3">
-        <span className="size-11 shrink-0 rounded-2xl border border-line" style={{ background: isHexColor(hex) ? hex : 'transparent' }} aria-hidden />
+        <span className="size-11 shrink-0 rounded-[var(--nest,16px)] border border-line" style={{ background: isHexColor(hex) ? hex : 'transparent' }} aria-hidden />
         <label className="flex-1">
           <span className="sr-only">Hex-Farbwert</span>
           <input

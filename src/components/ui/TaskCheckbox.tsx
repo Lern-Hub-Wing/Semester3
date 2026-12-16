@@ -11,8 +11,8 @@ interface Props {
 }
 
 /**
- * Checkbox mit elastischer Animation, gezeichnetem Haken und
- * dezentem Farbimpuls in der Personenfarbe.
+ * Checkbox mit elastischer Animation, Flüssigkeitsfüllung, gezeichnetem Haken
+ * und dezentem Farbimpuls in der Personenfarbe.
  */
 export function TaskCheckbox({ checked, color, onChange, label, disabled, size = 26 }: Props) {
   const reduce = useReducedMotion();
@@ -39,13 +39,23 @@ export function TaskCheckbox({ checked, color, onChange, label, disabled, size =
         className="absolute inset-0 rounded-[9px]"
         initial={false}
         animate={{
-          backgroundColor: checked ? color : 'rgba(0,0,0,0)',
           borderColor: checked ? color : 'var(--ss-text-3)',
           scale: checked && !reduce ? [1, 1.18, 0.96, 1] : 1,
         }}
         transition={{ duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }}
         style={{ borderWidth: 1.75, borderStyle: 'solid', boxShadow: checked ? `0 4px 12px -4px ${color}` : 'none' }}
       />
+      {/* Füllt sich wie Flüssigkeit von unten (die Oberfläche schwappt beim Steigen)
+          und läuft beim Abhaken wieder ab. Kurz gehalten – wird oft benutzt. */}
+      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[9px]">
+        <motion.span
+          className="absolute left-[-35%] top-0 h-[170%] w-[170%] rounded-[38%]"
+          style={{ backgroundColor: color }}
+          initial={false}
+          animate={checked ? { y: '-22%', rotate: reduce ? 0 : 110 } : { y: '62%', rotate: 0 }}
+          transition={{ duration: reduce ? 0 : checked ? 0.42 : 0.3, ease: [0.22, 1, 0.36, 1] }}
+        />
+      </span>
       {checked && !reduce && (
         <motion.span
           key="pulse"

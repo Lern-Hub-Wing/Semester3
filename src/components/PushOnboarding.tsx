@@ -40,7 +40,7 @@ export function NotificationPreview({ title, body, delay = 0, time = 'jetzt' }: 
       initial={reduce ? false : { opacity: 0, y: -26, scale: 0.92 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ type: 'spring', stiffness: 260, damping: 20, delay }}
-      className="glass mat-float flex w-full items-start gap-3 rounded-[22px] px-3.5 py-3 text-left"
+      className="glass mat-float flex w-full items-start gap-3 rounded-[var(--r-card)] px-3.5 py-3 text-left"
       aria-label={`Beispiel einer Benachrichtigung: ${title} – ${body}`}
     >
       <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-[#0f1424] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
@@ -109,7 +109,7 @@ export function InstallSteps() {
           initial={{ opacity: 0, x: -12 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 0.5, delay: 0.25 + i * 0.1, ease: EASE_EMPH }}
-          className="flex items-center gap-3 rounded-[18px] bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)] px-3.5 py-3 text-[14px]"
+          className="flex items-center gap-3 rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)] px-3.5 py-3 text-[14px]"
         >
           <span className="num grid size-8 shrink-0 place-items-center rounded-full bg-[color-mix(in_srgb,var(--ss-accent)_18%,transparent)] text-accent">{s.icon}</span>
           <span>{s.text}</span>
@@ -190,7 +190,7 @@ export function PushOnboarding({ me }: { me: Member }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="push-onboarding-title"
-            className="glass mat-float relative w-full max-w-[440px] overflow-hidden rounded-t-[34px] px-6 pb-[max(env(safe-area-inset-bottom),24px)] pt-7 text-center md:rounded-[34px] md:pb-7"
+            className="glass mat-float nest-sheet relative w-full max-w-[440px] overflow-hidden rounded-t-[var(--r-sheet)] px-6 pb-[max(env(safe-area-inset-bottom),24px)] pt-7 text-center md:rounded-[var(--r-sheet)] md:pb-7"
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 80, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.97, transition: { duration: 0.22 } }}
@@ -360,14 +360,14 @@ export function PushMemberSwitch({ me, members }: { me: Member; members: Member[
           <motion.div
             role="alertdialog"
             aria-labelledby="push-switch-title"
-            className="glass mat-float w-full max-w-md rounded-[26px] p-4"
+            className="glass mat-float w-full max-w-md rounded-[var(--r-card)] p-4"
             initial={{ opacity: 0, y: 30, scale: 0.94 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97, transition: { duration: 0.2 } }}
             transition={spring.moment}
           >
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-[color-mix(in_srgb,var(--ss-accent)_18%,transparent)] text-accent">
+              <span className="grid size-10 shrink-0 place-items-center rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-accent)_18%,transparent)] text-accent">
                 <BellRing className="size-5" />
               </span>
               <div className="min-w-0 flex-1">

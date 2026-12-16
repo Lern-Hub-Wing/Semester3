@@ -18,13 +18,14 @@ import { disablePush, enablePush, initPush, refreshPushStatus, sendTestPush, set
 import { useActiveMembers, useCurrentMember } from '../store/derived';
 import { toast } from '../store/toast';
 import { Card, CardHeader, IconTile } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
+import { Button, DrawnCheck } from '../components/ui/Button';
 import { Switch } from '../components/ui/Switch';
 import { Avatar } from '../components/ui/Avatar';
 import { InstallSteps } from '../components/PushOnboarding';
 import { LockScreenPreview } from '../components/LockScreenPreview';
 import { ListGroup, ListRow } from '../components/ui/List';
 import { useAccount } from '../app/account';
+import { useFlash } from '../hooks/useFlash';
 
 /**
  * App: Benachrichtigungen als Unterseite der Einstellungen – ein Schalter,
@@ -163,6 +164,7 @@ function AppTestRow() {
   const now = useNow(test.state === 'cooldown' ? 1000 : 60_000);
   const cooling = test.state === 'cooldown' && test.until > now;
   const wait = cooling ? Math.ceil((test.until - now) / 1000) : 0;
+  const sentFlash = useFlash(test.state === 'accepted' ? test.at : null, 2200);
   const note =
     test.state === 'accepted' ? (
       'Unterwegs – sie sollte gleich auf diesem Gerät erscheinen. Tipp: StudySpace dafür in den Hintergrund legen.'
@@ -180,6 +182,7 @@ function AppTestRow() {
         accent
         disabled={test.state === 'sending' || cooling}
         onClick={() => void sendTestPush()}
+        trailing={sentFlash ? <DrawnCheck className="size-5 text-success" /> : undefined}
         testId="push-test"
       />
     </ListGroup>
@@ -262,7 +265,7 @@ function SchedulerStatus() {
     );
   }
   return (
-    <p className="mt-4 flex items-start gap-2 rounded-[14px] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] px-3 py-2 text-[13px]" data-testid="scheduler-missing">
+    <p className="mt-4 flex items-start gap-2 rounded-[var(--nest,14px)] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] px-3 py-2 text-[13px]" data-testid="scheduler-missing">
       <CircleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
       <span>
         {at
@@ -339,7 +342,7 @@ function StatusHero({ me, phase }: { me: Member; phase: PushPhase }) {
       )}
       {phase === 'on' && <SchedulerStatus />}
       {error && (phase === 'on' || phase === 'off') && (
-        <p className="mt-4 flex items-start gap-2 rounded-[14px] bg-[color-mix(in_srgb,var(--ss-danger)_10%,transparent)] px-3 py-2 text-[13px] text-danger">
+        <p className="mt-4 flex items-start gap-2 rounded-[var(--nest,14px)] bg-[color-mix(in_srgb,var(--ss-danger)_10%,transparent)] px-3 py-2 text-[13px] text-danger">
           <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           {error}
         </p>
@@ -496,6 +499,7 @@ function TestCard({ phase }: { phase: PushPhase }) {
   const cooling = test.state === 'cooldown' && test.until > now;
   const wait = cooling ? Math.ceil((test.until - now) / 1000) : 0;
   const disabled = phase !== 'on' || test.state === 'sending' || cooling;
+  const sentFlash = useFlash(test.state === 'accepted' ? test.at : null, 2200);
 
   return (
     <Card className="p-5 md:p-6" data-testid="push-test-card">
@@ -506,6 +510,8 @@ function TestCard({ phase }: { phase: PushPhase }) {
         className="mt-5 w-full"
         icon={test.state === 'sending' ? undefined : <Send className="size-4" />}
         loading={test.state === 'sending'}
+        done={sentFlash}
+        doneLabel="Gesendet"
         disabled={disabled}
         onClick={() => void sendTestPush()}
       >

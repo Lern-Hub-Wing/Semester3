@@ -41,7 +41,7 @@ export function CardHead({ title, sub, to, action, icon }: { title: string; sub?
 export function ProgressCard({ me, mine, group, className = '', ringSize = 116 }: { me: Member; mine: Ratio; group: Ratio; className?: string; ringSize?: number }) {
   return (
     <section
-      className={`card relative flex flex-col gap-2 overflow-hidden rounded-[24px] p-4 md:p-5 ${className}`}
+      className={`card relative flex flex-col gap-2 overflow-hidden rounded-[var(--r-card)] p-4 md:p-5 ${className}`}
       style={{ '--m-extra': `radial-gradient(70% 70% at 100% 100%, ${alpha('#8f7cf6', 0.28)}, transparent 70%)` } as React.CSSProperties}
     >
       <CardHead title="Fortschritt" to="/team" />
@@ -67,7 +67,7 @@ export function TodayCard({ views, today, me, members, className = '', allEmpty 
   const open = views.filter((v) => !isDone(completions, v.task.id, me.id)).length;
   const byEntry = groupBy(views, (v) => v.entry.id);
   return (
-    <section id="today-card" className={`card flex flex-col gap-2 rounded-[24px] p-4 md:p-5 ${className}`}>
+    <section id="today-card" className={`card flex flex-col gap-2 rounded-[var(--r-card)] p-4 md:p-5 ${className}`}>
       <CardHead
         title="Heute"
         icon={<CalendarDays />}

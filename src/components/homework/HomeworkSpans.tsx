@@ -109,7 +109,7 @@ export function HomeworkWeekStrip({ days, items, today }: { days: ISODate[]; ite
   const { lanes } = layoutSpans(items, days);
   if (lanes === 0) return null;
   return (
-    <section className="card rounded-[20px] p-3" aria-label="Hausaufgaben in dieser Woche" data-testid="hw-week-strip">
+    <section className="card rounded-[var(--r-card)] p-3" aria-label="Hausaufgaben in dieser Woche" data-testid="hw-week-strip">
       <p className="mb-2 px-1 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">Hausaufgaben</p>
       <div className="grid grid-cols-7 text-center text-[11px] font-semibold text-muted">
         {days.map((d) => (

@@ -13,6 +13,7 @@ import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Skeleton } from '../components/ui/Skeleton';
+import { useHandoff } from '../hooks/useHandoff';
 
 const ENTITY: Record<string, string> = {
   members: IS_APP ? 'Mitglied' : 'Person',
@@ -43,6 +44,7 @@ const PAGE = 60;
 /** Änderungsverlauf. Die Profilangabe ist NICHT verifiziert. */
 export function Activity() {
   const [rows, setRows] = useState<ActivityEntry[] | null>(null);
+  const handoff = useHandoff(rows === null);
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState(false);
   const members = useData((s) => s.members);
@@ -76,7 +78,7 @@ export function Activity() {
       />
       {/* App: jede Änderung stammt von einem angemeldeten Konto – der Hinweis gilt nur für die bisherige Seite */}
       {!IS_APP && (
-        <p className="mb-4 flex items-start gap-2 rounded-2xl bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-4 py-3 text-xs text-muted">
+        <p className="mb-4 flex items-start gap-2 rounded-[var(--nest,16px)] bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-4 py-3 text-xs text-muted">
           <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           Die angezeigte Person ist das zum Zeitpunkt aktive Lernprofil. Da es keine Anmeldung gibt, ist diese Angabe nicht verifiziert.
         </p>
@@ -85,21 +87,21 @@ export function Activity() {
       {rows === null ? (
         <div className="flex flex-col gap-2">
           {[0, 1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-16 rounded-2xl" />
+            <Skeleton key={i} className="h-16" />
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <Card>
+        <Card className={handoff}>
           <EmptyState icon={<History className="size-6" />} title="Noch keine Änderungen" />
         </Card>
       ) : (
-        <Card className="p-2">
+        <Card className={`p-2 ${handoff}`}>
           <ul>
             {rows.map((r) => {
               const actor = r.actor_member_id ? members[r.actor_member_id] : undefined;
               const target = r.entity_type === 'task_completions' ? (r.details?.member_name as string | undefined) : undefined;
               return (
-                <li key={r.id} className="flex items-start gap-3 rounded-xl px-3 py-2.5">
+                <li key={r.id} className="flex items-start gap-3 rounded-[var(--nest,12px)] px-3 py-2.5">
                   {actor ? <Avatar name={actor.name} color={actor.color} size={28} /> : <span className="grid size-7 place-items-center rounded-full bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)] text-[10px] text-muted">?</span>}
                   <div className="min-w-0 flex-1 text-sm">
                     <p>

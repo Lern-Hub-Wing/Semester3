@@ -11,7 +11,7 @@ import { useToday } from '../hooks/useToday';
 
 export function MigrationHint() {
   return (
-    <div className="mt-4 flex items-start gap-3 rounded-[18px] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] p-3.5 text-sm">
+    <div className="mt-4 flex items-start gap-3 rounded-[var(--nest,18px)] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] p-3.5 text-sm">
       <Database className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
       <p>
         Fokuszeiten werden noch nicht gespeichert: In Supabase fehlt die Tabelle <code className="rounded bg-[var(--ss-track)] px-1">focus_sessions</code>. Bitte Migration{' '}

@@ -28,8 +28,8 @@ export function ExamCard({ exam, now, onEdit }: { exam: Exam; now: number; onEdi
   const running = start <= now && now < end;
   const d = splitDuration(start - now);
   return (
-    <article className="relative flex items-center gap-3 rounded-2xl bg-[var(--ss-surface-2)] p-3" data-testid="exam-card">
-      <span className="grid w-12 shrink-0 place-items-center rounded-xl py-1.5 text-center" style={{ background: `color-mix(in srgb, ${m?.color} 30%, transparent)` }}>
+    <article className="nest-box relative flex items-center gap-3 bg-[var(--ss-surface-2)] p-3 [--nest-gap:12px]" data-testid="exam-card">
+      <span className="grid w-12 shrink-0 place-items-center rounded-[var(--nest)] py-1.5 text-center" style={{ background: `color-mix(in srgb, ${m?.color} 30%, transparent)` }}>
         <span className="text-[10.5px] font-semibold uppercase">{formatInstant(exam.starts_at, { month: 'short' }, exam.timezone).replace('.', '')}</span>
         <span className="num text-xl font-semibold leading-none">{formatInstant(exam.starts_at, { day: 'numeric' }, exam.timezone)}</span>
       </span>

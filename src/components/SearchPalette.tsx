@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FILES_ENABLED, IS_APP } from '../lib/edition';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -9,6 +9,7 @@ import { useData } from '../store/data';
 import { useUI } from '../store/ui';
 import { useHotkey } from '../hooks/useHotkey';
 import { PresenceContainer } from './ui/PresenceDiv';
+import { prefersReducedMotion } from '../lib/motion';
 
 interface Result {
   id: string;
@@ -22,6 +23,18 @@ interface Result {
 const norm = (s: string) => s.toLocaleLowerCase('de').normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 const ICONS = { Modul: BookOpen, Thema: Layers, Lerntag: CalendarDays, Aufgabe: ListChecks, Material: FileText };
+
+/*
+ * Suche „rollt sich aus“ dem Lupen-Knopf aus: Wer über den Knopf öffnet, sieht das
+ * Feld als wachsenden Kreis genau aus dem Knopf kommen. Per Tastenkürzel gibt es
+ * keinen Ursprung – dann erscheint die Suche schlicht.
+ */
+let searchOrigin: { x: number; y: number } | null = null;
+export function openSearchFrom(el: Element | null) {
+  const r = el?.getBoundingClientRect();
+  searchOrigin = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  useUI.getState().set({ searchOpen: true });
+}
 
 /** Globale Suche (⌘K / Strg+K) über Module, Themen, Lerntage, Aufgaben und Materialien. */
 export function SearchPalette() {
@@ -45,6 +58,32 @@ export function SearchPalette() {
   }, [open]);
 
   const close = () => setUI({ searchOpen: false });
+
+  // Ursprung wird beim Öffnen einmal übernommen und dann verworfen
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const [origin, setOrigin] = useState<{ x: number; y: number } | null>(null);
+  if (open && searchOrigin) {
+    setOrigin(searchOrigin);
+    searchOrigin = null;
+  }
+  useLayoutEffect(() => {
+    const el = dialogRef.current;
+    if (!open || !origin || !el || prefersReducedMotion() || typeof el.animate !== 'function') return;
+    const r = el.getBoundingClientRect();
+    const ox = origin.x - r.left;
+    const oy = origin.y - r.top;
+    const far = Math.max(Math.hypot(ox, oy), Math.hypot(r.width - ox, oy), Math.hypot(ox, r.height - oy), Math.hypot(r.width - ox, r.height - oy));
+    // Start am Rand des Felds, der dem Knopf am nächsten ist (liegt der Knopf außerhalb, beginnt es dort)
+    const near = Math.hypot(Math.max(0, -ox, ox - r.width), Math.max(0, -oy, oy - r.height));
+    const from = Math.max(18, Math.round(near));
+    el.animate([{ clipPath: `circle(${from}px at ${ox}px ${oy}px)` }, { clipPath: `circle(${Math.ceil(far)}px at ${ox}px ${oy}px)` }], {
+      duration: 460,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    });
+  }, [open, origin]);
+  useEffect(() => {
+    if (!open) setOrigin(null);
+  }, [open]);
 
   const results = useMemo<Result[]>(() => {
     const term = norm(q.trim());
@@ -108,11 +147,12 @@ export function SearchPalette() {
             role="dialog"
             aria-modal="true"
             aria-label="Suche"
-            initial={{ opacity: 0, y: -10, scale: 0.98 }}
+            ref={dialogRef}
+            initial={origin ? { opacity: 1 } : { opacity: 0, y: -10, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="glass glass-strong relative w-full max-w-xl overflow-hidden rounded-[24px]"
+            className="glass glass-strong relative w-full max-w-xl overflow-hidden rounded-[var(--r-card)]"
           >
             <div className="flex items-center gap-3 border-b border-line px-4">
               <Search className="size-5 shrink-0 text-muted" aria-hidden />
@@ -143,7 +183,7 @@ export function SearchPalette() {
               />
               <kbd className="hidden rounded-md border border-line px-1.5 py-0.5 text-[11px] text-muted md:block">Esc</kbd>
             </div>
-            <ul id="ss-search-results" role="listbox" className="scroll-thin max-h-[60dvh] overflow-y-auto p-2">
+            <ul id="ss-search-results" role="listbox" className="nest-tight scroll-thin max-h-[60dvh] overflow-y-auto p-2 [--nest-pad:8px]">
               {q.trim().length < 2 ? (
                 <li className="px-3 py-6 text-center text-sm text-muted">Mindestens zwei Zeichen eingeben.</li>
               ) : results.length === 0 ? (
@@ -157,9 +197,9 @@ export function SearchPalette() {
                         type="button"
                         onMouseEnter={() => setActive(i)}
                         onClick={() => choose(r)}
-                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left ${i === active ? 'lens' : ''}`}
+                        className={`nest-box flex w-full items-center gap-3 px-3 py-2.5 text-left [--nest-gap:10px] ${i === active ? 'lens' : ''}`}
                       >
-                        <span className="grid size-8 shrink-0 place-items-center rounded-lg" style={{ background: r.color ? `color-mix(in srgb, ${r.color} 30%, transparent)` : 'var(--ss-track)' }}>
+                        <span className="grid size-8 shrink-0 place-items-center rounded-[var(--nest)]" style={{ background: r.color ? `color-mix(in srgb, ${r.color} 30%, transparent)` : 'var(--ss-track)' }}>
                           <Icon className="size-4" aria-hidden />
                         </span>
                         <span className="min-w-0 flex-1">

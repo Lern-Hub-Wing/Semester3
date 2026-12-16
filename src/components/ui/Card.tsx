@@ -41,7 +41,7 @@ export function IconTile({ children, tint, size = 36 }: { children: ReactNode; t
   const c = tint ?? 'var(--ss-accent)';
   return (
     <span
-      className="relative grid shrink-0 place-items-center rounded-[12px] [&>svg]:size-[18px]"
+      className="relative grid shrink-0 place-items-center rounded-[var(--nest,12px)] [&>svg]:size-[18px]"
       style={{
         width: size,
         height: size,

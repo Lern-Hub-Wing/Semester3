@@ -70,7 +70,7 @@ export function ExamHero({ compact = false }: { compact?: boolean }) {
       hidden={flying}
       arriving={arriving}
       aria-label="Prüfungscountdown"
-      className={`rounded-[22px] ${compact ? 'px-4 pb-5 pt-12' : 'px-6 pb-8 pt-24 md:pt-28'}`}
+      className={`rounded-[var(--r-card)] ${compact ? 'px-4 pb-5 pt-12' : 'px-6 pb-8 pt-24 md:pt-28'}`}
       data-testid="dashboard-hero"
     >
       <div className="on-photo flex flex-col items-center text-center">
@@ -154,7 +154,7 @@ export function FocusStatsCard({ me, className = '' }: { me: Member; className?:
   const max = Math.max(1, ...week.days.map((d) => d.seconds));
   const total = week.days.reduce((a, d) => a + d.seconds, 0);
   return (
-    <section className={`card flex flex-col rounded-[20px] p-5 ${className}`} data-testid="focus-stats" aria-label="Fokus-Statistik">
+    <section className={`card flex flex-col rounded-[var(--r-card)] p-5 ${className}`} data-testid="focus-stats" aria-label="Fokus-Statistik">
       <h3 className="title flex items-center gap-2.5 text-[16px]">
         <Flame className="size-[18px] text-accent" aria-hidden />
         Fokus-Statistik

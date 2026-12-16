@@ -57,11 +57,13 @@ export function ProfileMenu() {
         {open && (
           <PresenceDiv
             role="menu"
-            initial={{ opacity: 0, y: -10, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.95, transition: { duration: 0.16 } }}
+            // Wächst aus dem Profilknopf heraus (Ursprung = Mitte des Knopfs)
+            initial={{ opacity: 0, scale: 0.5, filter: 'blur(3px)' }}
+            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, scale: 0.6, filter: 'blur(2px)', transition: { duration: 0.14, ease: [0.4, 0, 1, 1] } }}
             transition={spring.comp}
-            className="glass mat-float absolute right-0 top-12 z-50 w-68 origin-top-right rounded-[26px] p-2"
+            style={{ transformOrigin: 'calc(100% - 20px) -28px' }}
+            className="glass mat-float nest-pop absolute right-0 top-12 z-50 w-68 rounded-[var(--r-pop)] p-1.5"
           >
             <div className="flex items-center gap-3 px-2 py-2">
               <Avatar name={me.name} color={me.color} size={40} ring />
@@ -84,7 +86,7 @@ export function ProfileMenu() {
                     setOpen(false);
                     select(m.id);
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-left text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
+                  className="flex w-full items-center gap-2.5 rounded-[var(--nest)] px-2.5 py-2 text-left text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
                 >
                   <Avatar name={m.name} color={m.color} size={26} />
                   <span className="truncate">{m.name}</span>
@@ -113,7 +115,7 @@ export function ProfileMenu() {
                   setOpen(false);
                   item.run();
                 }}
-                className="flex w-full items-center gap-2.5 rounded-[14px] px-2.5 py-2 text-left text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
+                className="flex w-full items-center gap-2.5 rounded-[var(--nest)] px-2.5 py-2 text-left text-sm transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
               >
                 <item.icon className="size-4 text-muted" aria-hidden />
                 {item.label}

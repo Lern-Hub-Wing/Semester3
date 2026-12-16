@@ -102,9 +102,9 @@ function QuickLinks() {
     { to: '/musik', icon: <Music2 />, label: 'Musik' },
   ];
   return (
-    <nav aria-label="Schnellzugriff" className="card grid grid-cols-4 rounded-[22px] p-1.5" data-testid="quick-links">
+    <nav aria-label="Schnellzugriff" className="card nest-tight grid grid-cols-4 rounded-[var(--r-card)] p-1.5" data-testid="quick-links">
       {items.map((it) => (
-        <Link key={it.to} to={it.to} className="press flex flex-col items-center gap-1.5 rounded-[16px] py-3 text-[12px] font-medium text-muted transition-colors hover:text-ink active:bg-[var(--ss-surface-2)]">
+        <Link key={it.to} to={it.to} className="press flex flex-col items-center gap-1.5 rounded-[var(--nest)] py-3 text-[12px] font-medium text-muted transition-colors hover:text-ink active:bg-[var(--ss-surface-2)]">
           <span className="grid size-9 place-items-center rounded-full bg-[var(--ss-accent-soft)] text-accent [&>svg]:size-[18px]" aria-hidden>
             {it.icon}
           </span>
@@ -197,8 +197,8 @@ function UpcomingDays({ views, me, today }: { views: TaskView[]; me: Member; tod
             const mods = [...new Map(list.map((v) => [v.module.id, v.module])).values()];
             return (
               <li key={date}>
-                <Link to={`/lernplan?ansicht=tag&datum=${date}`} className="flex items-center gap-3 rounded-[18px] px-2 py-2.5 transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)]">
-                  <span className="lens grid w-12 shrink-0 rounded-[14px] py-1 text-center">
+                <Link to={`/lernplan?ansicht=tag&datum=${date}`} className="nest-box flex items-center gap-3 px-2 py-2.5 transition-colors [--nest-gap:8px] hover:bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)]">
+                  <span className="lens grid w-12 shrink-0 rounded-[var(--nest)] py-1 text-center">
                     <span className="text-[10.5px] font-semibold uppercase text-muted">{formatISODate(date, { weekday: 'short' })}</span>
                     <span className="num text-[18px] font-semibold leading-tight">{formatISODate(date, { day: 'numeric' })}</span>
                   </span>
@@ -241,7 +241,7 @@ function UpcomingExams({ limit = 6 }: { limit?: number }) {
             const m = modules[e.module_id];
             const days = daysUntil(e.starts_at, now);
             return (
-              <li key={e.id} className="flex items-center gap-3 rounded-[18px] px-2 py-2">
+              <li key={e.id} className="flex items-center gap-3 rounded-[var(--nest)] px-2 py-2">
                 <span className="h-10 w-1.5 shrink-0 rounded-full" style={{ background: m?.color, boxShadow: `0 0 10px -2px ${m?.color}` }} aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{m?.name}</span>
@@ -276,9 +276,9 @@ function StudyModeCard({ slim = false }: { slim?: boolean }) {
   // Handy: schlanke Zeile – Vorschau, Titel, Start
   if (slim)
     return (
-      <section aria-labelledby="study-mode-title" className="card rounded-[22px] p-3.5" data-testid="study-mode-card">
+      <section aria-labelledby="study-mode-title" className="card rounded-[var(--r-card)] p-3.5" data-testid="study-mode-card">
         <div className="flex items-center gap-3.5">
-          <div aria-hidden className="grid h-[52px] w-[92px] shrink-0 place-items-center rounded-[14px] border border-white/10 bg-[#0C1018] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
+          <div aria-hidden className="grid h-[52px] w-[92px] shrink-0 place-items-center rounded-[var(--nest)] border border-white/10 bg-[#0C1018] shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]">
             <span className="num text-[17px] font-semibold tracking-tight text-[#F2F5FA]">
               {pad(d.getHours())}:{pad(d.getMinutes())}
               <span className="text-[10px] opacity-60">:{pad(d.getSeconds())}</span>
@@ -298,7 +298,7 @@ function StudyModeCard({ slim = false }: { slim?: boolean }) {
       </section>
     );
   return (
-    <section aria-labelledby="study-mode-title" className="glass glass-tint relative overflow-hidden rounded-[30px] p-5 md:p-6" data-testid="study-mode-card">
+    <section aria-labelledby="study-mode-title" className="glass glass-tint relative overflow-hidden rounded-[var(--r-card)] p-5 md:p-6" data-testid="study-mode-card">
       <div className="relative flex flex-col gap-5 md:flex-row md:items-center">
         {/* Mini-Vorschau: Handy quer mit Uhr */}
         <div aria-hidden className="mx-auto grid h-[92px] w-[176px] shrink-0 place-items-center rounded-[24px] border border-white/15 bg-[#0C1018] shadow-[0_14px_34px_-14px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.12)] md:mx-0">

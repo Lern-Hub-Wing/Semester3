@@ -55,7 +55,7 @@ export function Countdown({ compact: compactProp, className = '' }: { compact?: 
     return (
       <Shell className={className} color="#AADCCB">
         <div className="flex items-center gap-4">
-          <span className="grid size-14 place-items-center rounded-2xl bg-[color-mix(in_srgb,#AADCCB_35%,transparent)]">
+          <span className="grid size-14 place-items-center rounded-[var(--nest,16px)] bg-[color-mix(in_srgb,#AADCCB_35%,transparent)]">
             <PartyPopper className="size-7" aria-hidden />
           </span>
           <div>
@@ -135,7 +135,7 @@ export function Countdown({ compact: compactProp, className = '' }: { compact?: 
         {UNITS.map((u) => (
           <div
             key={u.key}
-            className="lens relative overflow-hidden rounded-[20px] px-1 py-3 text-center md:rounded-[22px] md:py-4"
+            className="lens relative overflow-hidden rounded-[var(--nest,20px)] px-1 py-3 text-center md:py-4"
           >
             <span aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-[color-mix(in_srgb,var(--ss-text)_7%,transparent)]" />
             <Digits value={u.key === 'days' ? parts.days : String(parts[u.key]).padStart(2, '0')} compact={compact} />
@@ -225,7 +225,7 @@ function Shell({ color, children, className = '' }: { color: string; children: R
   return (
     <section
       aria-label="Prüfungscountdown"
-      className={`glass mat-hero relative flex flex-col justify-center rounded-[30px] p-5 md:p-7 ${className}`}
+      className={`glass mat-hero relative flex flex-col justify-center rounded-[var(--r-card)] p-5 md:p-7 ${className}`}
       style={{ '--m-extra': `radial-gradient(90% 120% at 100% 0%, ${alpha(color, 0.3)}, transparent 60%)` } as React.CSSProperties}
     >
       {/* Dezente, sehr langsam wandernde Lichtfläche in Modulfarbe */}

@@ -4,6 +4,7 @@ import { Eye, EyeOff, Pause, Play, X } from 'lucide-react';
 import { AMBIENCE_LABEL } from '../../lib/ambience';
 import { attachYouTube, player, usePlayer, type YTPlayer } from '../../store/player';
 import { useLocation } from '../../lib/router';
+import { SwapIcon } from '../ui/SwapIcon';
 
 declare global {
   interface Window {
@@ -141,11 +142,11 @@ export function MiniPlayer() {
               <p className="text-[11px] text-muted">∞ Endlos</p>
             </div>
             <button type="button" onClick={() => player.toggle()} aria-label={playing ? 'Musik pausieren' : 'Musik abspielen'} className="grid size-8 place-items-center rounded-full bg-[var(--ss-accent-soft)] text-accent">
-              {playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="ml-0.5 size-4" fill="currentColor" />}
+              <SwapIcon>{playing ? <Pause className="size-4" fill="currentColor" /> : <Play className="ml-0.5 size-4" fill="currentColor" />}</SwapIcon>
             </button>
             {isYT && (
               <button type="button" onClick={() => usePlayer.setState({ showVideo: !showVideo })} aria-label={showVideo ? 'Video ausblenden' : 'Video anzeigen'} aria-pressed={showVideo} className="grid size-8 place-items-center rounded-full text-muted hover:text-ink">
-                {showVideo ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                <SwapIcon>{showVideo ? <EyeOff className="size-4" /> : <Eye className="size-4" />}</SwapIcon>
               </button>
             )}
             <button type="button" onClick={() => player.stop()} aria-label="Musik beenden" className="grid size-8 place-items-center rounded-full text-muted hover:text-ink">

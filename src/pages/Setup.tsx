@@ -10,13 +10,13 @@ export function Setup() {
   return (
     <div className="relative grid min-h-dvh place-items-center px-4 py-10">
       <Ambient />
-      <div className="glass relative z-10 w-full max-w-xl rounded-[28px] p-6 md:p-8">
+      <div className="glass relative z-10 w-full max-w-xl rounded-[var(--r-card)] p-6 md:p-8">
         <div className="mb-5 flex items-center gap-3">
           <LogoMark size={40} />
           <h1 className="text-2xl font-semibold tracking-tight">StudySpace einrichten</h1>
         </div>
         {forbidden ? (
-          <div className="flex gap-3 rounded-2xl bg-[color-mix(in_srgb,var(--ss-danger)_12%,transparent)] p-4 text-sm">
+          <div className="flex gap-3 rounded-[var(--nest,16px)] bg-[color-mix(in_srgb,var(--ss-danger)_12%,transparent)] p-4 text-sm">
             <ShieldAlert className="size-5 shrink-0 text-danger" aria-hidden />
             <p>
               <strong>Unsicherer Schlüssel erkannt.</strong> Es wurde ein Secret- bzw. service_role-Key eingetragen. Dieser darf niemals im Frontend

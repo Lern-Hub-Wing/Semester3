@@ -421,8 +421,17 @@ try {
   await page.waitForTimeout(2200);
   const sideBorder = await page.locator('aside .ss-sidebar').first().evaluate((el) => getComputedStyle(el).borderRightWidth);
   check(sideBorder === '1px', `Seitenleiste: flach mit feiner Trennlinie (${sideBorder})`);
-  const activeNav = await page.locator('aside [aria-current="page"] .side-lens').count();
-  check(activeNav === 1, 'Seitenleiste: aktiver Navigationspunkt hervorgehoben');
+  // Die Markierung gleitet zwischen den Einträgen (eine gemeinsame Pille) und liegt am Ziel genau auf dem aktiven Eintrag
+  await page.waitForTimeout(500);
+  const activeNav = await page.evaluate(() => {
+    const lens = document.querySelectorAll('aside .side-lens');
+    const link = document.querySelector('aside [aria-current="page"]');
+    if (lens.length !== 1 || !link) return false;
+    const a = lens[0].getBoundingClientRect();
+    const b = link.getBoundingClientRect();
+    return Math.abs(a.top - b.top) < 1.5 && Math.abs(a.height - b.height) < 1.5;
+  });
+  check(activeNav, 'Seitenleiste: aktiver Navigationspunkt hervorgehoben');
   check((await page.locator('aside').getByText('Space', { exact: true }).count()) === 1, 'Seitenleiste: Wortmarke „StudySpace“');
   {
     const pb = page.getByTestId('profile-button');

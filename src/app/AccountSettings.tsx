@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ArrowLeftRight, Check, CircleX, Copy, Crown, Gauge, KeyRound, LogOut, RefreshCw, Send, Share2, Ticket, Trash2, UserMinus, Users, UsersRound } from 'lucide-react';
+import { ArrowLeftRight, CircleX, Copy, Crown, Gauge, KeyRound, LogOut, RefreshCw, Send, Share2, Ticket, Trash2, UserMinus, Users, UsersRound } from 'lucide-react';
 import { sendTestMail } from './mailTest';
 import { TINT } from '../lib/tints';
 import { getSupabase } from '../lib/supabase';
@@ -18,17 +18,22 @@ import { api, daysLeft, formatCode, GROUP_LIMITS, isValidCode, myPlanLabel, norm
 import { PlanCheckout } from './PlanCheckout';
 import { Link } from '../lib/router';
 import { describeAuthError, inviteLink, refreshMe, reloadIntoGroup, signOut, updatePassword, useAccount } from './account';
+import { useFlash } from '../hooks/useFlash';
+import { HoldButton } from '../components/ui/HoldButton';
 
 const sb = () => getSupabase();
 
 /** Führt eine Aktion aus und meldet Fehler verständlich. */
 function useAction() {
   const [busy, setBusy] = useState<string | null>(null);
+  // Zuletzt erfolgreiche Aktion: der Knopf zeigt kurz den Haken (Erfolgsimpuls)
+  const [ok, setOk] = useState<{ key: string; at: number } | null>(null);
   const run = useCallback(async (key: string, fn: () => Promise<unknown>, success?: string): Promise<boolean> => {
     setBusy(key);
     try {
       await fn();
       if (success) toast.success(success);
+      setOk({ key, at: Date.now() });
       return true;
     } catch (err) {
       toast.error(describeError(err));
@@ -37,7 +42,9 @@ function useAction() {
       setBusy(null);
     }
   }, []);
-  return { busy, run };
+  const flash = useFlash(ok?.at ?? null);
+  const done = (key: string) => flash && ok?.key === key;
+  return { busy, run, done };
 }
 
 /** Bestätigung mit Eingabe – nutzt den gemeinsamen ConfirmDialog. */
@@ -69,7 +76,7 @@ export function AccountSection() {
   const [pw, setPw] = useState('');
   const [pwOpen, setPwOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const { busy, run } = useAction();
+  const { busy, run, done } = useAction();
   const providerNames = providers.map((p) => (p === 'email' ? 'E-Mail & Passwort' : p === 'google' ? 'Google' : p === 'apple' ? 'Apple' : p)).join(', ');
   const displayName = me?.display_name ?? member?.name ?? '';
 
@@ -114,7 +121,7 @@ export function AccountSection() {
           <Row stacked label="An deine Adresse">
             <div className="flex flex-col gap-2 sm:flex-row">
               <TextField label="E-Mail-Adresse" value={user?.email ?? ''} readOnly className="flex-1" data-testid="mail-test-to" />
-              <Button variant="glass" icon={<Send className="size-4" />} loading={busy === 'mail'} disabled={!user?.email} onClick={() => void run('mail', async () => void (await sendTestMail(sb(), user?.email ?? '')), `Test-E-Mail an ${user?.email} verschickt`)} data-testid="mail-test-send">
+              <Button variant="glass" icon={<Send className="size-4" />} loading={busy === 'mail'} done={done('mail')} doneLabel="Gesendet" disabled={!user?.email} onClick={() => void run('mail', async () => void (await sendTestMail(sb(), user?.email ?? '')), `Test-E-Mail an ${user?.email} verschickt`)} data-testid="mail-test-send">
                 Senden
               </Button>
             </div>
@@ -217,7 +224,7 @@ export function GroupSection() {
   const [newGroup, setNewGroup] = useState('');
   const [copied, setCopied] = useState(false);
   const [confirm, setConfirm] = useState<null | 'leave' | 'delete' | 'regenerate' | { remove: GroupMember }>(null);
-  const { busy, run } = useAction();
+  const { busy, run, done } = useAction();
 
   const load = useCallback(async () => {
     if (!group) return;
@@ -255,6 +262,14 @@ export function GroupSection() {
     void navigator.share?.({ title: `Lerngruppe „${group.name}“`, text: `Tritt meiner Lerngruppe in StudySpace bei – Code ${formatCode(group.invite_code)}`, url: link }).catch(() => undefined);
   };
 
+  const confirmGroupAction = () => {
+    const c = confirm;
+    if (c === 'leave') void run('leave', async () => (await api.leaveGroup(sb(), group.id), reloadIntoGroup()));
+    else if (c === 'regenerate') void run('regen', async () => (await api.regenerateInvite(sb(), group.id), await refreshMe()), 'Neuer Code erstellt').then(() => setConfirm(null));
+    else if (c && typeof c === 'object')
+      void run('remove', async () => (await api.removeMember(sb(), group.id, c.remove.user_id), await load(), await refreshMe()), `${c.remove.name} entfernt`).then(() => setConfirm(null));
+  };
+
   return (
     <div className="flex flex-col gap-5" data-testid="group-section">
       <Section title="Name & Zugang" icon={<Users />} tint={TINT.teal} hint={solo ? 'Dein persönlicher Lernbereich – nur du siehst ihn.' : owner ? 'Du verwaltest diese Gruppe.' : 'Lernplan, Prüfungen und Hausaufgaben teilt ihr; Fortschritt und Lernzeit bleiben persönlich.'}>
@@ -266,6 +281,8 @@ export function GroupSection() {
                 size="sm"
                 variant="primary"
                 loading={busy === 'rename'}
+                done={done('rename')}
+                doneLabel="Gesichert"
                 disabled={!rename.trim() || rename.trim() === group.name}
                 onClick={() => void run('rename', async () => (await api.renameGroup(sb(), group.id, rename.trim()), await refreshMe()), 'Gruppe umbenannt')}
               >
@@ -293,8 +310,8 @@ export function GroupSection() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="primary" icon={copied ? <Check className="size-4" /> : <Copy className="size-4" />} onClick={() => void copy()}>
-                {copied ? 'Kopiert' : 'Link kopieren'}
+              <Button size="sm" variant="primary" icon={<Copy className="size-4" />} done={copied} doneLabel="Kopiert" onClick={() => void copy()}>
+                Link kopieren
               </Button>
               {typeof navigator !== 'undefined' && 'share' in navigator && (
                 <Button size="sm" icon={<Share2 className="size-4" />} onClick={share}>
@@ -419,19 +436,16 @@ export function GroupSection() {
             <Button variant="ghost" onClick={() => setConfirm(null)}>
               Abbrechen
             </Button>
-            <Button
-              variant={confirm === 'regenerate' ? 'primary' : 'danger'}
-              loading={!!busy}
-              onClick={() => {
-                const c = confirm;
-                if (c === 'leave') void run('leave', async () => (await api.leaveGroup(sb(), group.id), reloadIntoGroup()));
-                else if (c === 'regenerate') void run('regen', async () => (await api.regenerateInvite(sb(), group.id), await refreshMe()), 'Neuer Code erstellt').then(() => setConfirm(null));
-                else if (c && typeof c === 'object')
-                  void run('remove', async () => (await api.removeMember(sb(), group.id, c.remove.user_id), await load(), await refreshMe()), `${c.remove.name} entfernt`).then(() => setConfirm(null));
-              }}
-            >
-              {confirm === 'leave' ? 'Verlassen' : confirm === 'regenerate' ? 'Neuer Code' : 'Entfernen'}
-            </Button>
+            {confirm === 'regenerate' ? (
+              <Button variant="primary" loading={!!busy} onClick={confirmGroupAction}>
+                Neuer Code
+              </Button>
+            ) : (
+              // Verlassen/Entfernen lassen sich nicht mit einem Tipp auslösen: gedrückt halten
+              <HoldButton loading={!!busy} onConfirm={confirmGroupAction}>
+                {confirm === 'leave' ? 'Zum Verlassen halten' : 'Zum Entfernen halten'}
+              </HoldButton>
+            )}
           </>
         }
       >
@@ -537,7 +551,7 @@ export function PlusSection() {
               aria-selected={tier === t}
               onClick={() => setTier(t)}
               data-testid={`tier-${t}`}
-              className={`rounded-[18px] border p-3 text-left transition-colors ${tier === t ? 'border-[var(--ss-accent)] bg-[color-mix(in_srgb,var(--ss-accent)_10%,transparent)]' : 'border-line'}`}
+              className={`rounded-[var(--nest,18px)] border p-3 text-left transition-colors ${tier === t ? 'border-[var(--ss-accent)] bg-[color-mix(in_srgb,var(--ss-accent)_10%,transparent)]' : 'border-line'}`}
             >
               <p className="text-[14px] font-semibold">{t === 'solo' ? 'Solo' : 'Gruppe'}</p>
               <p className="text-[12px] text-muted">{t === 'solo' ? 'ab 2,49 € / Monat' : 'ab 4,99 € / Monat · bis 8 Personen'}</p>
@@ -562,13 +576,12 @@ export function PlusSection() {
             <Button variant="ghost" onClick={() => setCancelOpen(false)}>
               Behalten
             </Button>
-            <Button
-              variant="danger"
+            <HoldButton
               loading={busy === 'cancel'}
-              onClick={() => void run('cancel', async () => (await api.betaCancel(sb(), me.plan_id!), await refreshMe(), setCancelOpen(false)), 'Gekündigt – läuft bis zum Ende des Zeitraums')}
+              onConfirm={() => void run('cancel', async () => (await api.betaCancel(sb(), me.plan_id!), await refreshMe(), setCancelOpen(false)), 'Gekündigt – läuft bis zum Ende des Zeitraums')}
             >
-              Kündigen
-            </Button>
+              Zum Kündigen halten
+            </HoldButton>
           </>
         }
       >

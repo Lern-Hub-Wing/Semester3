@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, Clock3, GraduationCap, Lightbulb, Plus, RotateCcw, ShieldCheck, Sparkles, Target, TriangleAlert, Wand2, X } from 'lucide-react';
 import { useData } from '../store/data';
 import { useModules } from '../store/derived';
@@ -12,6 +12,7 @@ import { addDaysISO, formatISODate, instantToZoned, todayISO } from '../lib/time
 import { budgets, fallbackUnits, KIND_LABEL, sanitizeUnits, schedule, type DayPart, type Difficulty, type Goal, type PlanInput, type Schedule, type Status, type SubjectUnits } from '../lib/aiplan';
 import { Card, IconTile } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
+import { Skeleton } from '../components/ui/Skeleton';
 import { GlassSlider } from '../components/ui/GlassSlider';
 import { TINT } from '../lib/tints';
 import { toast } from '../store/toast';
@@ -290,7 +291,13 @@ export function AiPlan() {
         </div>
       )}
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={step} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.22 }} data-testid={`aiplan-step-${step}`}>
+        <motion.div
+          key={step}
+          // Skelett → Ergebnis: kein Seitenwechsel, sondern Übergabe an Ort und Stelle
+          initial={step === 'preview' ? { opacity: 1 } : { opacity: 0, x: 24 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={step === 'working' ? { opacity: 0, transition: { duration: 0.12 } } : { opacity: 0, x: -24 }}
+          transition={{ duration: 0.22 }} data-testid={`aiplan-step-${step}`}>
           {step === 'intro' && <Intro onStart={() => setStep('about')} />}
           {step === 'about' && (
             <Question icon={<GraduationCap />} tint={TINT.indigo} title="Wofür lernst du?" text="Danach richten sich Sprache, Methoden und Tempo deines Plans.">
@@ -325,7 +332,7 @@ export function AiPlan() {
                   const s = answers.subjects[m.id];
                   if (!s) return null;
                   return (
-                    <li key={m.id} className={`rounded-[18px] border p-3.5 transition-colors ${s.on ? 'border-[color-mix(in_srgb,var(--ss-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--ss-accent)_6%,transparent)]' : 'border-line'}`}>
+                    <li key={m.id} className={`rounded-[var(--nest)] border p-3.5 transition-colors ${s.on ? 'border-[color-mix(in_srgb,var(--ss-accent)_40%,transparent)] bg-[color-mix(in_srgb,var(--ss-accent)_6%,transparent)]' : 'border-line'}`}>
                       <label className="flex cursor-pointer items-center gap-3">
                         <input type="checkbox" className="size-5 accent-[var(--ss-accent)]" checked={s.on} onChange={(e) => setSubject(m.id, { on: e.target.checked })} />
                         <span className="size-3 shrink-0 rounded-full" style={{ background: m.color }} aria-hidden />
@@ -485,7 +492,7 @@ function Shell({ children }: { children: ReactNode }) {
         <ArrowLeft className="size-4" aria-hidden /> Lernplan
       </Link>
       <div className="mb-6 flex items-center gap-3.5">
-        <span className="ai-badge grid size-12 place-items-center rounded-[16px] text-white" aria-hidden>
+        <span className="ai-badge grid size-12 place-items-center rounded-[var(--nest,16px)] text-white" aria-hidden>
           <Sparkles className="size-6" />
         </span>
         <div>
@@ -567,7 +574,7 @@ function TopicEditor({ name, color, topics, onChange }: { name: string; color: s
     setText('');
   };
   return (
-    <div className="rounded-[18px] border border-line p-3.5">
+    <div className="rounded-[var(--nest)] border border-line p-3.5">
       <p className="mb-2.5 flex items-center gap-2 text-[15px] font-semibold">
         <span className="size-3 rounded-full" style={{ background: color }} aria-hidden />
         {name}
@@ -600,26 +607,44 @@ function TopicEditor({ name, color, topics, onChange }: { name: string; color: s
   );
 }
 
+/**
+ * Während die KI rechnet: ein ruhiges Skelett in der Form des Ergebnisses
+ * (Zusammenfassung, drei Kennzahlen, Lerntage). Keine erfundenen Zwischenschritte –
+ * nur ein ehrlicher Status. Das Ergebnis übernimmt danach per Skelett-Übergabe.
+ */
 function Working() {
-  const reduce = useReducedMotion();
-  const lines = ['Themen werden in Einheiten zerlegt …', 'Schwierige Themen bekommen mehr Übung …', 'Wiederholungen werden eingeplant …', 'Alles passt in deine Lerntage …'];
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setI((x) => (x + 1) % lines.length), 1600);
-    return () => clearInterval(id);
-  }, [lines.length]);
   return (
-    <Card className="grid place-items-center p-10 text-center" data-testid="aiplan-working">
-      <motion.span className="ai-badge grid size-20 place-items-center rounded-[26px] text-white" animate={reduce ? undefined : { rotate: [0, 8, -8, 0], scale: [1, 1.06, 1] }} transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }} aria-hidden>
-        <Sparkles className="size-9" />
-      </motion.span>
-      <h2 className="title mt-6 text-[20px]">Dein Lernplan entsteht</h2>
-      <AnimatePresence mode="wait">
-        <motion.p key={i} className="mt-2 text-[14px] text-muted" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} role="status">
-          {lines[i]}
-        </motion.p>
-      </AnimatePresence>
-    </Card>
+    <div className="flex flex-col gap-4" data-testid="aiplan-working" aria-busy="true">
+      <Card className="p-5 md:p-6">
+        <div className="flex items-center gap-2">
+          <span className="ai-badge inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold">
+            <Sparkles className="size-3.5" aria-hidden />
+            Dein Lernplan entsteht
+          </span>
+          <span className="text-[12px] text-faint" role="status">
+            dauert meist 10–20 Sekunden
+          </span>
+        </div>
+        <Skeleton className="mt-4 h-3.5 w-[92%]" />
+        <Skeleton className="mt-2 h-3.5 w-[74%]" />
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} className="h-[62px]" />
+          ))}
+        </div>
+      </Card>
+      <Card className="p-4 md:p-5">
+        {[0, 1, 2, 3].map((i) => (
+          <div key={i} className="flex items-center gap-3 border-t border-line py-3 first:border-t-0 first:pt-0 last:pb-0">
+            <Skeleton className="size-10 shrink-0" />
+            <div className="flex-1">
+              <Skeleton className="h-3.5 w-1/3" />
+              <Skeleton className="mt-2 h-3 w-2/3" />
+            </div>
+          </div>
+        ))}
+      </Card>
+    </div>
   );
 }
 
@@ -648,7 +673,7 @@ function Preview({
   const [showAll, setShowAll] = useState(false);
   const days = showAll ? plan.days : plan.days.slice(0, 7);
   return (
-    <div className="flex flex-col gap-4">
+    <div className="handoff-in flex flex-col gap-4">
       <Card className="p-5 md:p-6" data-testid="aiplan-summary">
         <div className="flex items-center gap-2">
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold ${result.ai ? 'ai-badge text-white' : 'bg-[color-mix(in_srgb,var(--ss-text)_7%,transparent)] text-muted'}`} data-testid="aiplan-source">
@@ -658,7 +683,7 @@ function Preview({
           {result.left !== null && <span className="text-[12px] text-faint">noch {result.left} KI-Pläne heute</span>}
         </div>
         {result.note && (
-          <p className="mt-3 flex items-start gap-2 rounded-[14px] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] px-3 py-2 text-[13px]">
+          <p className="mt-3 flex items-start gap-2 rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] px-3 py-2 text-[13px]">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
             {result.note}
           </p>
@@ -670,7 +695,7 @@ function Preview({
             [units, 'Einheiten'],
             [`${String(hours).replace('.', ',')} h`, 'Lernzeit'],
           ].map(([v, l]) => (
-            <div key={l as string} className="rounded-[16px] bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-2 py-3">
+            <div key={l as string} className="rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-2 py-3">
               <p className="num text-[22px] font-semibold leading-none">{v}</p>
               <p className="mt-1 text-[12px] text-muted">{l}</p>
             </div>
@@ -687,7 +712,7 @@ function Preview({
           </ul>
         )}
         {plan.overflow.length > 0 && (
-          <p className="mt-4 flex items-start gap-2 rounded-[14px] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] px-3 py-2 text-[13px]" data-testid="aiplan-overflow">
+          <p className="mt-4 flex items-start gap-2 rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-warn)_12%,transparent)] px-3 py-2 text-[13px]" data-testid="aiplan-overflow">
             <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden />
             {plan.overflow.length} {plan.overflow.length === 1 ? 'Einheit passt' : 'Einheiten passen'} nicht mehr vor die Prüfung. Mehr Zeit pro Tag, weitere Lerntage oder ein früherer Start helfen.
           </p>
@@ -732,8 +757,8 @@ function Preview({
             Neu erstellen
           </Button>
         </div>
-        <Button variant="primary" size="lg" icon={<Check className="size-4" />} loading={!!saving} disabled={plan.days.length === 0} onClick={onApply} data-testid="aiplan-apply">
-          {saving ? `${saving.done} / ${saving.total} …` : 'In den Lernplan übernehmen'}
+        <Button variant="primary" size="lg" icon={<Check className="size-4" />} progress={saving ? saving.done / Math.max(1, saving.total) : null} disabled={plan.days.length === 0} onClick={onApply} data-testid="aiplan-apply">
+          In den Lernplan übernehmen
         </Button>
       </div>
     </div>

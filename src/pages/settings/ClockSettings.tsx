@@ -40,7 +40,7 @@ export function ClockSettings() {
     <div className="flex flex-col gap-[var(--gap-grid)]">
       <Section title="Uhr-Design" icon={<Paintbrush />} tint={TINT.indigo} hint="Nur auf diesem Gerät.">
         {/* Live-Vorschau im echten Hintergrund */}
-        <div className="dark focus-scope relative h-44 overflow-hidden rounded-2xl sm:h-52" data-light={light ? 'true' : undefined} data-testid="clock-preview" aria-label="Vorschau des Uhr-Designs" role="img">
+        <div className="dark focus-scope relative h-44 overflow-hidden rounded-[var(--nest,16px)] sm:h-52" data-light={light ? 'true' : undefined} data-testid="clock-preview" aria-label="Vorschau des Uhr-Designs" role="img">
           <FocusBackdrop />
           <div className="relative z-10 flex h-full flex-col items-center justify-center gap-1">
             <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/80">Vorschau</span>
@@ -59,7 +59,7 @@ export function ClockSettings() {
                 role="radio"
                 aria-checked={look.font === f.id}
                 onClick={() => setLook({ font: f.id, weight: f.defaultWeight })}
-                className={`rounded-2xl border px-2 py-2 text-center transition-colors ${look.font === f.id ? 'lens border-transparent' : 'border-line hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]'}`}
+                className={`rounded-[var(--nest,16px)] border px-2 py-2 text-center transition-colors ${look.font === f.id ? 'lens border-transparent' : 'border-line hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]'}`}
               >
                 <span className="block text-[19px] leading-none" style={{ fontFamily: f.family, fontWeight: f.defaultWeight }}>
                   12:30

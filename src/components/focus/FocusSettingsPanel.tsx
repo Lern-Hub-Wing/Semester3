@@ -28,7 +28,7 @@ export function FocusSettingsPanel({ onClose, designOnly }: { onClose: () => voi
       animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.98, filter: 'blur(6px)' }}
       transition={{ type: 'spring', stiffness: 380, damping: 34 }}
-      className="focus-panel absolute inset-x-2 bottom-2 z-30 flex max-h-[78dvh] flex-col overflow-hidden rounded-[28px] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-4 sm:max-h-none sm:w-[400px]"
+      className="focus-panel absolute inset-x-2 bottom-2 z-30 flex max-h-[78dvh] flex-col overflow-hidden rounded-[28px] [--nest:14px] sm:inset-x-auto sm:bottom-4 sm:right-4 sm:top-4 sm:max-h-none sm:w-[400px]"
     >
       <div className="flex items-center justify-between gap-3 px-5 pb-3 pt-4">
         <h2 className="text-[16px] font-semibold">{designOnly ? 'Design anpassen' : 'Fokus anpassen'}</h2>
@@ -206,7 +206,7 @@ function DisplayTab() {
               role="radio"
               aria-checked={look.font === f.id}
               onClick={() => setLook({ font: f.id, weight: f.defaultWeight })}
-              className={`rounded-2xl px-2 py-2.5 text-center transition-colors ${look.font === f.id ? 'bg-white/20' : 'bg-white/[0.06] hover:bg-white/12'}`}
+              className={`rounded-[var(--nest)] px-2 py-2.5 text-center transition-colors ${look.font === f.id ? 'bg-white/20' : 'bg-white/[0.06] hover:bg-white/12'}`}
             >
               <span className="block text-[20px] leading-none" style={{ fontFamily: f.family, fontWeight: f.defaultWeight }}>
                 25
@@ -276,7 +276,7 @@ function BackgroundTab() {
               role="radio"
               aria-checked={look.background === id}
               onClick={() => (id === 'image' && !hasImage ? fileRef.current?.click() : setLook({ background: id }))}
-              className={`rounded-2xl px-2 py-3 text-[13px] font-medium transition-colors ${look.background === id ? 'bg-white/20' : 'bg-white/[0.06] hover:bg-white/12'}`}
+              className={`rounded-[var(--nest)] px-2 py-3 text-[13px] font-medium transition-colors ${look.background === id ? 'bg-white/20' : 'bg-white/[0.06] hover:bg-white/12'}`}
             >
               {label}
             </button>
@@ -332,7 +332,7 @@ function BackgroundTab() {
                 role="radio"
                 aria-checked={look.gradient.join() === g.colors.join()}
                 onClick={() => setLook({ gradient: g.colors })}
-                className={`h-12 rounded-2xl border text-[11.5px] font-medium text-white ${look.gradient.join() === g.colors.join() ? 'border-white' : 'border-white/20'}`}
+                className={`h-12 rounded-[var(--nest)] border text-[11.5px] font-medium text-white ${look.gradient.join() === g.colors.join() ? 'border-white' : 'border-white/20'}`}
                 style={{ background: `linear-gradient(${g.angle}deg, ${g.colors.join(', ')})` }}
               >
                 {g.label}

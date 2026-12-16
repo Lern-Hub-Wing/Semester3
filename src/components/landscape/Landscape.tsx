@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react';
 import { peakGeometry, type ImgGeo } from './geometry';
 
 /**
@@ -37,6 +37,9 @@ export function Landscape({ className = '', position = '50% 40%' }: { className?
  * größe berechnet, damit immer genau der Gipfel `pop` Pixel herausschaut –
  * auf Handy, Tablet und Desktop.
  */
+// Maskiertes Erscheinen nur beim ersten Laden je Sitzung – danach (häufig besucht) ruhig
+let peakRevealed = false;
+
 export function PeakStage({
   pop,
   className = '',
@@ -49,6 +52,10 @@ export function PeakStage({
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   // Bild erst zeigen, wenn es geladen ist – kein leeres, dunkles Fenster beim Start
   const [ready, setReady] = useState(false);
+  const [reveal] = useState(() => !peakRevealed);
+  useEffect(() => {
+    if (ready) peakRevealed = true;
+  }, [ready]);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -80,7 +87,7 @@ export function PeakStage({
     );
 
   return (
-    <div className={`peak-stage relative ${ready ? 'peak-stage--ready' : ''} ${arriving ? 'peak-stage--arrive' : ''}`} style={{ marginTop: pop, visibility: hidden ? 'hidden' : undefined }}>
+    <div className={`peak-stage relative ${ready ? 'peak-stage--ready' : ''} ${ready && reveal ? 'peak-stage--reveal' : ''} ${arriving ? 'peak-stage--arrive' : ''}`} style={{ marginTop: pop, visibility: hidden ? 'hidden' : undefined }}>
       <section ref={ref} {...rest} data-pop={pop} className={`photo-stage ${className}`}>
         <div className="landscape" aria-hidden>
           {img('mountains', -pop)}

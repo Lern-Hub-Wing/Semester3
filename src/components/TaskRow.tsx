@@ -42,7 +42,7 @@ export const TaskRow = memo(function TaskRow({ task, member, members: allMembers
   const setUI = useUI((s) => s.set);
 
   return (
-    <li className={`group/task relative flex items-start gap-3 rounded-2xl ${dense ? 'px-2 py-2' : 'px-2.5 py-2.5'} transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]`}>
+    <li className={`group/task relative flex items-start gap-3 rounded-[var(--nest,16px)] ${dense ? 'px-2 py-2' : 'px-2.5 py-2.5'} transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]`}>
       <div className="pt-[1px]">
         <TaskCheckbox
           checked={checked}
@@ -179,7 +179,7 @@ function GroupStatus({ doneIds, members, allDone }: { doneIds: string[]; members
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -2 }}
             transition={{ duration: 0.16 }}
-            className="glass glass-strong absolute right-0 top-9 z-40 w-56 rounded-2xl p-2"
+            className="glass glass-strong nest-pop absolute right-0 top-9 z-40 w-56 rounded-[var(--r-pop)] p-1.5"
           >
             <p className="flex items-center gap-1.5 px-2 pb-1.5 pt-1 text-xs font-semibold text-muted">
               <Users className="size-3.5" aria-hidden />
@@ -187,7 +187,7 @@ function GroupStatus({ doneIds, members, allDone }: { doneIds: string[]; members
             </p>
             <ul>
               {members.map((m) => (
-                <li key={m.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm">
+                <li key={m.id} className="flex items-center gap-2 rounded-[var(--nest)] px-2 py-1.5 text-sm">
                   <Avatar name={m.name} color={m.color} size={22} />
                   <span className="min-w-0 flex-1 truncate">{m.name}</span>
                   {done.has(m.id) ? (

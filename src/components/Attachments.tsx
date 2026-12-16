@@ -32,16 +32,21 @@ function FileDropInner({ target, disabled, onUploaded }: { target: UploadTarget 
   const mobile = useIsMobile();
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const [busy, setBusy] = useState(0);
+  // Fortschritt mehrerer Dateien: der Knopf wird zum Balken und danach wieder zum Knopf
+  const [run, setRun] = useState({ total: 0, done: 0 });
+  const busy = run.total - run.done;
+  const progress = run.total > 0 ? run.done / run.total : null;
 
   const handle = async (files: FileList | File[] | null) => {
     if (!files || !target) return;
     const list = [...files];
-    setBusy((b) => b + list.length);
+    setRun((r) => ({ total: r.total + list.length, done: r.done }));
     for (const f of list) {
       await uploadFile(f, target);
-      setBusy((b) => b - 1);
+      setRun((r) => ({ total: r.total, done: r.done + 1 }));
     }
+    // Balken kurz voll stehen lassen, dann zurück zum Knopf
+    setTimeout(() => setRun((r) => (r.done >= r.total ? { total: 0, done: 0 } : r)), 420);
     onUploaded?.();
   };
 
@@ -70,9 +75,12 @@ function FileDropInner({ target, disabled, onUploaded }: { target: UploadTarget 
     return (
       <div>
         {inputEl}
-        <Button variant="primary" size="lg" className="w-full" icon={<Upload className="size-5" />} loading={busy > 0} disabled={disabled || !target} onClick={() => input.current?.click()}>
-          {busy > 0 ? `Lade ${busy} Datei${busy > 1 ? 'en' : ''} hoch …` : 'Datei hinzufügen'}
+        <Button variant="primary" size="lg" className="w-full" icon={<Upload className="size-5" />} progress={progress} disabled={disabled || !target} onClick={() => input.current?.click()}>
+          Datei hinzufügen
         </Button>
+        <p className="sr-only" role="status" aria-live="polite">
+          {busy > 0 ? `Lade ${busy} Datei${busy > 1 ? 'en' : ''} hoch …` : ''}
+        </p>
         <p className="mt-2 text-center text-xs text-faint">PDF, PNG, JPG oder WebP · max. {formatBytes(config.maxUploadBytes)}</p>
       </div>
     );
@@ -87,7 +95,7 @@ function FileDropInner({ target, disabled, onUploaded }: { target: UploadTarget 
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
       animate={{ scale: over ? 1.01 : 1 }}
-      className={`relative flex flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-dashed px-6 py-8 text-center transition-colors ${
+      className={`relative flex flex-col items-center justify-center gap-2 rounded-[var(--nest,22px)] border-2 border-dashed px-6 py-8 text-center transition-colors ${
         over ? 'border-accent bg-[color-mix(in_srgb,var(--ss-accent)_10%,transparent)]' : 'border-line bg-[color-mix(in_srgb,var(--ss-text)_3%,transparent)]'
       } ${disabled ? 'opacity-50' : ''}`}
     >
@@ -95,7 +103,12 @@ function FileDropInner({ target, disabled, onUploaded }: { target: UploadTarget 
       <span className="grid size-12 place-items-center rounded-2xl bg-surface text-accent shadow-sm">
         <Upload className="size-5" aria-hidden />
       </span>
-      <p className="font-medium">{busy > 0 ? `Lade ${busy} Datei${busy > 1 ? 'en' : ''} hoch …` : 'Dateien hierher ziehen'}</p>
+      <p className="font-medium" role="status" aria-live="polite">{busy > 0 ? `Lade ${busy} Datei${busy > 1 ? 'en' : ''} hoch …` : 'Dateien hierher ziehen'}</p>
+      {progress !== null && (
+        <span className="absolute inset-x-6 bottom-3 h-1 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--ss-text)_8%,transparent)]" aria-hidden>
+          <span className="block h-full rounded-full bg-accent transition-[width] duration-300 ease-out" style={{ width: `${Math.round(progress * 100)}%` }} />
+        </span>
+      )}
       <p className="text-sm text-muted">
         oder{' '}
         <button type="button" disabled={disabled || !target} className="font-medium text-accent hover:underline" onClick={() => input.current?.click()}>
@@ -133,7 +146,7 @@ export function AttachmentChip({ attachment }: { attachment: Attachment }) {
     <button
       type="button"
       onClick={() => setUI({ previewId: attachment.id })}
-      className="flex max-w-[240px] items-center gap-2 rounded-xl border border-line bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
+      className="flex max-w-[240px] items-center gap-2 rounded-[var(--nest,12px)] border border-line bg-[color-mix(in_srgb,var(--ss-text)_4.5%,transparent)] px-2.5 py-1.5 text-left text-xs transition-colors hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
     >
       {isImage(attachment.mime_type) ? <ImageIcon className="size-4 shrink-0 text-muted" aria-hidden /> : <FileText className="size-4 shrink-0 text-muted" aria-hidden />}
       <span className="truncate font-medium">{attachment.original_filename}</span>
@@ -214,10 +227,10 @@ export function AttachmentPreview() {
             >
               Papierkorb
             </Button>
-            <a href={download} className="inline-flex h-11 items-center gap-2 rounded-2xl border border-line bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)] px-4 text-sm font-medium">
+            <a href={download} className="inline-flex h-11 items-center gap-2 rounded-[var(--nest,16px)] border border-line bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)] px-4 text-sm font-medium">
               <Download className="size-4" aria-hidden /> Herunterladen
             </a>
-            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-2xl bg-ink px-4 text-sm font-medium text-canvas">
+            <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-[var(--nest,16px)] bg-ink px-4 text-sm font-medium text-canvas">
               <ExternalLink className="size-4" aria-hidden /> Öffnen
             </a>
           </>
@@ -226,14 +239,14 @@ export function AttachmentPreview() {
     >
       {attachment &&
         (isImage(attachment.mime_type) ? (
-          <img src={url} alt={attachment.original_filename} className="mx-auto max-h-[65dvh] w-auto rounded-2xl object-contain" />
+          <img src={url} alt={attachment.original_filename} className="mx-auto max-h-[65dvh] w-auto rounded-[var(--nest,16px)] object-contain" />
         ) : mobile ? (
           <div className="flex flex-col items-center gap-3 py-8 text-center">
             <FileText className="size-12 text-muted" aria-hidden />
             <p className="text-sm text-muted">PDF-Dokumente öffnen sich auf dem Smartphone im Dokumentbetrachter des Geräts.</p>
           </div>
         ) : (
-          <iframe title={attachment.original_filename} src={url} className="h-[65dvh] w-full rounded-2xl border border-line bg-white" />
+          <iframe title={attachment.original_filename} src={url} className="h-[65dvh] w-full rounded-[var(--nest,16px)] border border-line bg-white" />
         ))}
     </Modal>
   );

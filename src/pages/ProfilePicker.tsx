@@ -149,11 +149,11 @@ export function ProfilePicker() {
         {phase === 'loading' ? (
           <div className="mt-12 grid w-full grid-cols-2 gap-3 md:grid-cols-4 md:gap-5" aria-busy="true" aria-label="Profile werden geladen">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-[220px] rounded-[28px]" />
+              <Skeleton key={i} className="h-[220px] rounded-[var(--r-card)]" />
             ))}
           </div>
         ) : phase === 'error' ? (
-          <div className="glass mt-12 flex max-w-md flex-col items-center gap-3 rounded-[28px] p-7 text-center">
+          <div className="glass mt-12 flex max-w-md flex-col items-center gap-3 rounded-[var(--r-card)] p-7 text-center">
             <CloudOff className="size-8 text-warn" aria-hidden />
             <p className="title">Keine Verbindung zur Datenbank</p>
             <p className="text-sm text-muted">{online ? error : 'Du bist offline und es sind noch keine Daten auf diesem Gerät gespeichert.'}</p>
@@ -191,7 +191,7 @@ export function ProfilePicker() {
                       type="button"
                       onClick={(e) => pick(m.id, m.color, e.currentTarget)}
                       whileTap={reduce ? undefined : { scale: 0.96 }}
-                      className="glass picker-card group relative flex w-full flex-col items-center gap-2.5 overflow-hidden rounded-[26px] px-3 pb-4 pt-5 text-center md:gap-3 md:rounded-[30px] md:pb-6 md:pt-7"
+                      className="glass picker-card group relative flex w-full flex-col items-center gap-2.5 overflow-hidden rounded-[var(--r-card)] px-3 pb-4 pt-5 text-center md:gap-3 md:rounded-[var(--r-card)] md:pb-6 md:pt-7"
                       aria-label={`Als ${m.name} lernen`}
                     >
                       <span

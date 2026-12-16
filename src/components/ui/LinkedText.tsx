@@ -45,7 +45,7 @@ export function LinkedText({ text, className }: { text: string; className?: stri
               href={safeHref(links[0].url!)}
               target="_blank"
               rel="noopener noreferrer"
-              className="press -mx-1 flex items-center gap-2.5 rounded-xl px-1 py-1.5 text-ink hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
+              className="press -mx-1 flex items-center gap-2.5 rounded-[var(--nest,12px)] px-1 py-1.5 text-ink hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]"
             >
               <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full bg-[#ff0033]/10 text-[#e0002d]">
                 <Play className="size-3.5 translate-x-px fill-current" />

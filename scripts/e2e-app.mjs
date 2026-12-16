@@ -198,7 +198,11 @@ try {
     await a.keyboard.press('Escape');
     await a.getByTestId('tier-solo').waitFor({ state: 'detached' });
     await a.getByTestId('plan-cancel').click();
-    await a.getByRole('button', { name: 'Kündigen' }).last().click();
+    // Kündigen ist gedrückt zu halten; ein kurzer Tipp löst nichts aus
+    await a.getByRole('button', { name: 'Zum Kündigen halten' }).click({ delay: 150 });
+    await a.waitForTimeout(500);
+    assert((await a.getByTestId('plan-cancel').count()) > 0, 'Kurzer Tipp kündigt nicht');
+    await a.getByRole('button', { name: 'Zum Kündigen halten' }).click({ delay: 1300 });
     await a.waitForFunction(() => !document.querySelector('[data-testid="plan-cancel"]'));
     await a.getByTestId('settings-code').click();
     await a.waitForFunction(() => location.hash === '#/einstellungen/code');
@@ -531,7 +535,7 @@ try {
     await mo.getByTestId('member-remove').click();
     await mo.waitForTimeout(600);
     await shot(mo, '16-entfernen');
-    await mo.getByTestId('member-remove-confirm').click({ timeout: 5000 });
+    await mo.getByTestId('member-remove-confirm').click({ timeout: 5000, delay: 1300 });
     await mo.waitForFunction(() => location.hash === '#/team');
     assert(ben.left_at, 'Mitglied entfernt');
   });
