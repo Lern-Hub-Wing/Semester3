@@ -265,6 +265,10 @@ try {
     const before = mock.state.tables.study_entries.filter((e) => e.group_id === g.id).length;
     await a.getByTestId('aiplan-apply').click();
     await a.waitForFunction(() => location.hash.startsWith('#/lernplan'), null, { timeout: 15000 });
+    // Erst weiter, wenn der Lernplan wirklich angezeigt wird (unter Last lädt die Seite etwas nach;
+    // sonst landet der nächste Schritt noch im alten Assistenten)
+    await a.getByTestId('aiplan').waitFor({ state: 'detached', timeout: 15000 });
+    await a.getByTestId('plan-ai').waitFor({ timeout: 15000 });
     const entries = mock.state.tables.study_entries.filter((e) => e.group_id === g.id);
     assert(entries.length > before + 5, `Lerntage übernommen: ${entries.length - before}`);
     assert(entries.every((e) => e.study_date < day(24)), 'nichts am/nach dem Prüfungstag');
