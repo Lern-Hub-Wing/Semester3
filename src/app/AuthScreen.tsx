@@ -382,9 +382,15 @@ export function AuthScreen() {
         )}
         {info && <Notice tone="success">{info}</Notice>}
 
-        <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy === 'email'} disabled={!email.trim() || (mode !== 'reset' && !password)}>
+        <Button type="submit" variant="primary" size="lg" className="w-full" loading={busy === 'email'} disabled={!email.trim() || (mode !== 'reset' && !password)} aria-describedby="auth-why-disabled">
           {mode === 'signup' ? 'Konto erstellen' : mode === 'reset' ? 'Link senden' : 'Anmelden'}
         </Button>
+        {/* Deaktivierter Knopf erklärt, was noch fehlt */}
+        {(!email.trim() || (mode !== 'reset' && !password)) && (
+          <p id="auth-why-disabled" className="-mt-1.5 text-center text-[12.5px] text-muted" data-testid="auth-why-disabled">
+            {!email.trim() && mode !== 'reset' && !password ? 'E-Mail und Passwort eingeben, um fortzufahren.' : !email.trim() ? 'E-Mail-Adresse eingeben, um fortzufahren.' : 'Passwort eingeben, um fortzufahren.'}
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[13.5px]">
           {mode === 'signin' ? (
@@ -452,9 +458,14 @@ export function RecoveryScreen() {
         <TextField label="Neues Passwort" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} hint="Mindestens 10 Zeichen mit Buchstaben und Ziffern." />
         <TextField label="Passwort wiederholen" type="password" autoComplete="new-password" value={repeat} onChange={(e) => setRepeat(e.target.value)} />
         {error && <Notice tone="error">{error}</Notice>}
-        <Button type="submit" variant="primary" size="lg" loading={busy} icon={<KeyRound className="size-4" />} disabled={!password || !repeat}>
+        <Button type="submit" variant="primary" size="lg" loading={busy} icon={<KeyRound className="size-4" />} disabled={!password || !repeat} aria-describedby="recovery-why-disabled">
           Passwort speichern
         </Button>
+        {(!password || !repeat) && (
+          <p id="recovery-why-disabled" className="-mt-1.5 text-center text-[12.5px] text-muted">
+            {!password ? 'Neues Passwort eingeben.' : 'Passwort zur Bestätigung wiederholen.'}
+          </p>
+        )}
       </form>
     </AuthFrame>
   );

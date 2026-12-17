@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { AnimatePresence, LayoutGroup, MotionConfig, motion } from 'motion/react';
+import { AnimatePresence, LayoutGroup, MotionConfig } from 'motion/react';
 import { config } from './lib/config';
 import { FILES_ENABLED, IS_APP } from './lib/edition';
 import { purgeTrashOnce } from './lib/trashPurge';
@@ -9,7 +9,7 @@ import { AppGate, PlusBanner } from './app/AppGate';
 import { useAccount } from './app/account';
 import { Splash } from './app/AuthScreen';
 import { EASE_OUT } from './lib/motion';
-import { matchPath, navigate, useLocation } from './lib/router';
+import { matchPath, navigate, setRoutePreloader, useLocation } from './lib/router';
 import { useAppearance } from './hooks/useAppearance';
 import { useData } from './store/data';
 import { installResumePrompt, useSession } from './store/session';
@@ -29,6 +29,8 @@ import { AttachmentPreview } from './components/Attachments';
 import { CelebrationWatcher, HomeworkFinishWatcher } from './components/Celebration';
 import type { Member } from './lib/types';
 import { installSpotlight } from './lib/spotlight';
+import { installOriginTracking } from './lib/origin';
+import { ExpandLayer } from './components/ui/ExpandLayer';
 import { FocusWatcher } from './components/FocusTimer';
 import { installAutoPause } from './store/autoPause';
 import { MountainFlight } from './components/landscape/MountainFlight';
@@ -40,12 +42,16 @@ import { initPush } from './store/push';
 import { useActiveMembers, useCurrentMember } from './store/derived';
 
 // Seltener genutzte Seiten werden erst bei Bedarf geladen (kleineres Start-Bundle).
-const Plan = lazy(() => import('./pages/Plan').then((m) => ({ default: m.Plan })));
-const Modules = lazy(() => import('./pages/Modules').then((m) => ({ default: m.Modules })));
-const ModuleDetail = lazy(() => import('./pages/Modules').then((m) => ({ default: m.ModuleDetail })));
-const Team = lazy(() => import('./pages/Team').then((m) => ({ default: m.Team })));
-const MemberDetail = lazy(() => import('./pages/Team').then((m) => ({ default: m.MemberDetail })));
-const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+const loadPlan = () => import('./pages/Plan');
+const loadModules = () => import('./pages/Modules');
+const loadTeam = () => import('./pages/Team');
+const loadSettings = () => import('./pages/Settings');
+const Plan = lazy(() => loadPlan().then((m) => ({ default: m.Plan })));
+const Modules = lazy(() => loadModules().then((m) => ({ default: m.Modules })));
+const ModuleDetail = lazy(() => loadModules().then((m) => ({ default: m.ModuleDetail })));
+const Team = lazy(() => loadTeam().then((m) => ({ default: m.Team })));
+const MemberDetail = lazy(() => loadTeam().then((m) => ({ default: m.MemberDetail })));
+const Settings = lazy(() => loadSettings().then((m) => ({ default: m.Settings })));
 const Trash = lazy(() => import('./pages/Trash').then((m) => ({ default: m.Trash })));
 const HelpPage = lazy(() => import('./app/HelpPage').then((m) => ({ default: m.HelpPage })));
 const AiPlan = lazy(() => import('./app/AiPlan').then((m) => ({ default: m.AiPlan })));
@@ -67,9 +73,28 @@ function FocusView() {
     </Suspense>
   );
 }
-const Analytics = lazy(() => import('./pages/Analytics').then((m) => ({ default: m.Analytics })));
-const Music = lazy(() => import('./pages/Music').then((m) => ({ default: m.Music })));
-const Homework = lazy(() => import('./pages/Homework').then((m) => ({ default: m.Homework })));
+const loadAnalytics = () => import('./pages/Analytics');
+const loadMusic = () => import('./pages/Music');
+const loadHomework = () => import('./pages/Homework');
+const Analytics = lazy(() => loadAnalytics().then((m) => ({ default: m.Analytics })));
+const Music = lazy(() => loadMusic().then((m) => ({ default: m.Music })));
+const Homework = lazy(() => loadHomework().then((m) => ({ default: m.Homework })));
+
+// Aufklappende Karten (lib/expandNav): Zielseite schon während der Bewegung laden
+setRoutePreloader((to) => {
+  const path = to.split('?')[0]!;
+  const first = `/${path.split('/').filter(Boolean)[0] ?? ''}`;
+  const map: Record<string, () => Promise<unknown>> = {
+    '/lernplan': loadPlan,
+    '/faecher': loadModules,
+    '/team': loadTeam,
+    '/einstellungen': loadSettings,
+    '/analyse': loadAnalytics,
+    '/musik': loadMusic,
+    '/hausaufgaben': loadHomework,
+  };
+  void map[first]?.();
+});
 const HomeworkFocus = lazy(() => import('./pages/HomeworkFocus').then((m) => ({ default: m.HomeworkFocus })));
 const StudyMode = lazy(() => import('./pages/StudyMode').then((m) => ({ default: m.StudyMode })));
 
@@ -134,6 +159,8 @@ function Main() {
     // App: Lernprofil kommt aus dem Konto – keine Profilwahl, keine Push-Anbindung an das alte Projekt
     if (!IS_APP) installResumePrompt();
     installSpotlight();
+    // Ebenen und Dialoge wachsen aus dem angetippten Element (lib/origin)
+    installOriginTracking();
     // Timer/Zähler pausieren, wenn StudySpace verlassen wird (Tab, App, Sperrbildschirm)
     installAutoPause();
     // Papierkorb: Einträge älter als 7 Tage endgültig entfernen (Server prüft das Alter)
@@ -186,32 +213,19 @@ function Main() {
       {/* Fokus: eigene Ebene über der App – öffnet sofort im Vollbild, ohne erst die Seite zu wechseln */}
       <AnimatePresence>
         {me && me.is_active && isFocus && (
-          <motion.div
-            key="focus"
-            className="fixed inset-0 z-50"
-            initial={{ opacity: 0, scale: 1.04 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.02 }}
-            transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-          >
+          // Der angetippte Knopf spannt sich zur Fokus-Ansicht auf (und schrumpft beim Schließen zurück)
+          <ExpandLayer key="focus" testId="focus-layer">
             <FocusView />
-          </motion.div>
+          </ExpandLayer>
         )}
       </AnimatePresence>
       <AnimatePresence>
         {me && me.is_active && hwFocusId && (
-          <motion.div
-            key={`hwfocus-${hwFocusId}`}
-            className="fixed inset-0 z-50"
-            initial={{ opacity: 0, scale: 1.04 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.02 }}
-            transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
-          >
+          <ExpandLayer key={`hwfocus-${hwFocusId}`} testId="hwfocus-layer">
             <Suspense fallback={<div className="fixed inset-0 bg-[#0b0c1c]" />}>
               <HomeworkFocus homeworkId={hwFocusId} me={me} />
             </Suspense>
-          </motion.div>
+          </ExpandLayer>
         )}
       </AnimatePresence>
       <MountainFlight />

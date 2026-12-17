@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { DragList } from '../components/ui/DragList';
+import { themeWipe } from '../lib/themeWipe';
 import { EXTRA_MOTION } from '../lib/motionFlags';
 import { ACCENTS } from '../lib/accents';
 import {
@@ -415,7 +417,7 @@ function Appearance() {
         <Segmented
           label="Darstellung"
           value={prefs.theme}
-          onChange={(theme) => prefs.set({ theme })}
+          onChange={(theme) => themeWipe(theme, () => prefs.set({ theme }))}
           options={[
             { value: 'system', label: 'System', icon: <Monitor className="size-4" /> },
             { value: 'light', label: 'Hell', icon: <Sun className="size-4" /> },
@@ -512,7 +514,7 @@ function AppAppearance() {
       <div className="list-group">
         <div role="radiogroup" aria-label="Darstellung" className="grid grid-cols-3 gap-1 px-2 py-4" data-testid="theme-picker">
           {THEMES.map((t) => (
-            <button key={t.value} type="button" role="radio" aria-checked={prefs.theme === t.value} onClick={() => prefs.set({ theme: t.value })} className="flex flex-col items-center gap-2 rounded-[var(--nest)] py-1 text-[14px] font-medium">
+            <button key={t.value} type="button" role="radio" aria-checked={prefs.theme === t.value} onClick={() => themeWipe(t.value, () => prefs.set({ theme: t.value }))} className="flex flex-col items-center gap-2 rounded-[var(--nest)] py-1 text-[14px] font-medium">
               <span className={`theme-thumb theme-thumb--${t.value}`} aria-hidden>
                 <i />
                 <i />
@@ -660,9 +662,15 @@ function People() {
   };
   return (
     <Section title="Personen" icon={<CircleDot />} hint="Namen, Farben und Reihenfolge gelten für alle. Deaktivierte Personen erscheinen nicht mehr in der Auswahl; ihre Haken bleiben erhalten.">
-      <ul className="-my-1 flex flex-col">
-        {members.map((m, i) => (
-          <li key={m.id} className={`flex min-h-[56px] items-center gap-3 border-t border-line py-2 first:border-t-0 ${m.is_active ? '' : 'opacity-60'}`} data-testid="settings-person">
+      <DragList
+        items={members}
+        onCommit={(ids) => void reorderMembers(ids)}
+        className="-my-1 flex flex-col"
+        itemClassName={(m) => `flex min-h-[56px] items-center gap-3 border-t border-line px-1 py-2 first:border-t-0 ${m.is_active ? '' : 'opacity-60'}`}
+        itemTestId="settings-person"
+        render={(m, i, handle) => (
+          <>
+            {handle}
             <button type="button" onClick={() => setColorFor(m)} aria-label={`Farbe von ${m.name} ändern`} className="shrink-0 rounded-full">
               <Avatar name={m.name} color={m.color} size={38} dimmed={!m.is_active} />
             </button>
@@ -682,9 +690,9 @@ function People() {
                   : { label: 'Wieder aktivieren', icon: <RotateCcw />, onSelect: () => void setMemberActive(m.id, true) },
               ]}
             />
-          </li>
-        ))}
-      </ul>
+          </>
+        )}
+      />
       <Button className="mt-3" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>
         Person hinzufügen
       </Button>
@@ -740,9 +748,15 @@ function ModulesSection() {
   };
   return (
     <Section hint="Reihenfolge und Farben gelten für alle. Archivierte Fächer zählen nicht zum Fortschritt und lassen sich jederzeit wiederherstellen.">
-      <ul className="-my-1 flex flex-col">
-        {modules.map((m, i) => (
-          <li key={m.id} className="flex min-h-[56px] items-center gap-3 border-t border-line py-2 first:border-t-0" data-testid="settings-subject">
+      <DragList
+        items={modules}
+        onCommit={(ids) => void reorderModules(ids)}
+        className="-my-1 flex flex-col"
+        itemClassName="flex min-h-[56px] items-center gap-3 border-t border-line px-1 py-2 first:border-t-0"
+        itemTestId="settings-subject"
+        render={(m, i, handle) => (
+          <>
+            {handle}
             <button type="button" aria-label={`Farbe von ${m.name} ändern`} onClick={() => setColorFor(m)} className="size-9 shrink-0 rounded-[var(--nest,12px)]" style={{ background: m.color }} />
             <button type="button" onClick={() => setEditing(m)} className="min-w-0 flex-1 text-left text-[15px] font-medium leading-snug">
               {m.name}
@@ -757,9 +771,9 @@ function ModulesSection() {
                 { label: 'Archivieren', icon: <Archive />, danger: true, onSelect: () => void archiveModule(m.id) },
               ]}
             />
-          </li>
-        ))}
-      </ul>
+          </>
+        )}
+      />
       <div className="mt-3 flex flex-wrap gap-2">
         <Button icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
           Fach hinzufügen

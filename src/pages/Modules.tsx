@@ -120,8 +120,8 @@ function ExamLine({ exam, past, now, onAdd, onEdit }: { exam: Exam | null; past:
   if (!shown) {
     return (
       <button type="button" onClick={onAdd} className="nest-box relative z-[1] mt-4 flex w-full items-center gap-3 border border-dashed [--nest-gap:11px] border-[var(--ss-edge-strong)] px-3 py-2.5 text-left text-[13px] font-medium text-muted transition-colors hover:text-ink" data-testid="exam-add">
-        <span className="grid size-10 place-items-center rounded-[var(--nest)] bg-[var(--ss-surface-2)]">
-          <GraduationCap className="size-4" aria-hidden />
+        <span className="icon-plain grid w-6 place-items-center">
+          <GraduationCap className="size-[18px]" aria-hidden />
         </span>
         Prüfungstermin eintragen
       </button>

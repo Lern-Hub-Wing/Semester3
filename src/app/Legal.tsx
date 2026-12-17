@@ -25,7 +25,8 @@ export function loadImprint(): Promise<Imprint | null> {
 
 function Sections({ items }: { items: LegalSectionText[] }) {
   return (
-    <div className="flex flex-col gap-4 text-[14px] leading-relaxed">
+    // Gut lesbare Zeilenlänge (~70 Zeichen), auch auf breiten Bildschirmen
+    <div className="flex max-w-[70ch] flex-col gap-4 text-[14px] leading-relaxed">
       {items.map((s) => (
         <section key={s.title}>
           <h3 className="mb-1 text-[15px] font-semibold">{s.title}</h3>

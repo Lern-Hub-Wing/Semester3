@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { CalendarClock, ChevronDown, Database, Flag, NotebookPen, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { CalendarClock, Check, ChevronDown, Database, Flag, NotebookPen, Pencil, Play, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useIsMobile } from '../hooks/useMediaQuery';
 import type { Member } from '../lib/types';
 import { daysUntil, dueLabel, homeworkProgress, hwKey, PRIORITY_LABEL, type Homework as HW, type HomeworkPart } from '../lib/homework';
 import { formatISODate } from '../lib/time';
@@ -89,7 +90,14 @@ export function Homework({ me }: { me: Member }) {
           <EmptyState
             icon={<NotebookPen />}
             title={filter === 'erledigt' ? 'Noch nichts erledigt' : 'Keine offenen Hausaufgaben'}
-            text={filter === 'erledigt' ? undefined : 'Neue Hausaufgaben legst du oben mit „Neue Hausaufgabe“ an.'}
+            text={filter === 'erledigt' ? 'Abgehakte Hausaufgaben erscheinen hier.' : 'Leg die nächste Abgabe an – mit Termin, Unteraufgaben und Arbeitseinheiten.'}
+            action={
+              filter === 'erledigt' ? undefined : (
+                <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => openHomeworkEditor()}>
+                  Hausaufgabe anlegen
+                </Button>
+              )
+            }
           />
         </Card>
       ) : (
@@ -100,9 +108,11 @@ export function Homework({ me }: { me: Member }) {
                 <Flag className="size-3.5" aria-hidden /> Überfällig
               </h2>
               <ul className="rise-list flex flex-col gap-3">
-                {overdue.map((x) => (
-                  <HomeworkItem key={x.hw.id} hw={x.hw} parts={x.parts} me={me} />
-                ))}
+                <AnimatePresence initial={false}>
+                  {overdue.map((x) => (
+                    <HomeworkItem key={x.hw.id} hw={x.hw} parts={x.parts} me={me} />
+                  ))}
+                </AnimatePresence>
               </ul>
             </section>
           )}
@@ -153,15 +163,102 @@ function HomeworkItem({ hw, parts, me }: { hw: HW; parts: HomeworkPart[]; me: Me
   const swHere = !!sw;
   const swElapsed = sw ? elapsedOf(sw, Date.now()) : 0;
 
+  // Handy: Karte nach links wischen → Aktionen liegen dahinter und dehnen sich mit
+  const mobile = useIsMobile();
+  const swipe = mobile && !reduce;
+  const x = useMotionValue(0);
+  const [swiped, setSwiped] = useState(false);
+  const dragged = useRef(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const actionW = useTransform(x, (v) => Math.max(0, -v / 2 - 4));
+  const actionsOpacity = useTransform(x, [-36, -6], [1, 0]);
+  const close = () => {
+    setSwiped(false);
+    void animate(x, 0, spring.comp);
+  };
+  useEffect(() => {
+    if (!swiped) return;
+    const away = (e: PointerEvent) => !rowRef.current?.contains(e.target as Node) && close();
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swiped]);
+
   return (
-    <motion.li layout={!reduce} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, scale: 0.97 }} transition={spring.comp} data-testid="homework-item" data-done={progress.done || undefined} data-overdue={overdue || undefined}>
+    <motion.li
+      layout={!reduce}
+      initial={reduce ? false : { opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      // Löschen: Zeile faltet sich zusammen, die Liste schließt die Lücke
+      exit={
+        reduce
+          ? undefined
+          : {
+              opacity: 0,
+              scale: 0.96,
+              height: 0,
+              marginBottom: -12,
+              transition: { opacity: { duration: 0.16 }, scale: { duration: 0.2 }, height: { duration: 0.3, delay: 0.1, ease: [0.4, 0, 0.2, 1] }, marginBottom: { duration: 0.3, delay: 0.1 } },
+            }
+      }
+      transition={spring.comp}
+      data-testid="homework-item"
+      data-done={progress.done || undefined}
+      data-overdue={overdue || undefined}
+    >
+      <div ref={rowRef} className="relative rounded-[var(--r-card)]">
+      {swipe && (
+        <motion.div className="swipe-actions" style={{ opacity: actionsOpacity }} aria-hidden={!swiped} data-testid="homework-swipe-actions">
+          <motion.button
+            type="button"
+            tabIndex={swiped ? 0 : -1}
+            style={{ width: actionW, background: 'var(--ss-success)' }}
+            onClick={() => {
+              close();
+              void setHomeworkDone(hw.id, hw.id, me.id, !progress.done);
+            }}
+          >
+            {progress.done ? <RotateCcw className="size-5" aria-hidden /> : <Check className="size-5" aria-hidden />}
+            {progress.done ? 'Offen' : 'Erledigt'}
+          </motion.button>
+          <motion.button
+            type="button"
+            tabIndex={swiped ? 0 : -1}
+            style={{ width: actionW, background: 'var(--ss-danger)' }}
+            onClick={() => {
+              close();
+              void trashHomework(hw.id);
+            }}
+          >
+            <Trash2 className="size-5" aria-hidden />
+            Papierkorb
+          </motion.button>
+        </motion.div>
+      )}
+      <motion.div
+        style={{ x }}
+        drag={swipe ? 'x' : false}
+        dragDirectionLock
+        dragConstraints={{ left: -152, right: 0 }}
+        dragElastic={{ left: 0.22, right: 0.04 }}
+        dragMomentum={false}
+        onDragStart={() => {
+          dragged.current = true;
+        }}
+        onDragEnd={(_, info) => {
+          const open = x.get() < -76 || info.velocity.x < -450;
+          setSwiped(open);
+          void animate(x, open ? -152 : 0, spring.comp);
+          setTimeout(() => (dragged.current = false), 60);
+        }}
+      >
       <Card lift className={`overflow-hidden ${overdue ? 'ring-1 ring-[color-mix(in_srgb,var(--ss-danger)_45%,transparent)]' : ''}`}>
         <div className="flex items-start gap-3.5 p-4 md:p-5">
           <div className="pt-0.5">
             <TaskCheckbox checked={progress.done} color={me.color} label={`${hw.title} erledigt`} onChange={(v) => void setHomeworkDone(hw.id, hw.id, me.id, v)} />
           </div>
           {/* Antippen der Karte klappt die Details auf (der Pfeil rechts bleibt der zugängliche Knopf) */}
-          <div className="min-w-0 flex-1 cursor-pointer" onClick={() => setExpanded((v) => !v)} data-testid="homework-toggle">
+          <div className="min-w-0 flex-1 cursor-pointer" onClick={() => !dragged.current && (swiped ? close() : setExpanded((v) => !v))} data-testid="homework-toggle">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-muted">
               <span className="inline-flex min-w-0 items-center gap-1.5">
                 <span className="size-2 shrink-0 rounded-full" style={{ background: color }} aria-hidden />
@@ -182,9 +279,11 @@ function HomeworkItem({ hw, parts, me }: { hw: HW; parts: HomeworkPart[]; me: Me
                 </span>
               )}
               {teamDone.length > 0 && (
-                <span className="inline-flex items-center -space-x-1.5" title={`Erledigt: ${teamDone.map((m) => m.name).join(', ')}`} aria-label={`Erledigt von ${teamDone.map((m) => m.name).join(', ')}`}>
-                  {teamDone.map((m) => (
-                    <Avatar key={m.id} name={m.name} color={m.color} size={20} ring />
+                <span className="fan-host fan [--fan-overlap:-6px]" tabIndex={0} title={`Erledigt: ${teamDone.map((m) => m.name).join(', ')}`} aria-label={`Erledigt von ${teamDone.map((m) => m.name).join(', ')}`}>
+                  {teamDone.map((m, i) => (
+                    <span key={m.id} style={{ '--i': i } as React.CSSProperties}>
+                      <Avatar name={m.name} color={m.color} size={20} ring />
+                    </span>
                   ))}
                 </span>
               )}
@@ -228,7 +327,8 @@ function HomeworkItem({ hw, parts, me }: { hw: HW; parts: HomeworkPart[]; me: Me
                   <Button size="sm" variant="glass" icon={<Pencil className="size-4" />} onClick={() => openHomeworkEditor(hw.id)}>
                     Bearbeiten
                   </Button>
-                  <Button size="sm" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => void trashHomework(hw.id)}>
+                  {/* Zerstörende Aktion abgesetzt am rechten Rand */}
+                  <Button size="sm" variant="ghost" className="ml-auto !text-danger" icon={<Trash2 className="size-4" />} onClick={() => void trashHomework(hw.id)}>
                     Papierkorb
                   </Button>
                 </div>
@@ -237,6 +337,8 @@ function HomeworkItem({ hw, parts, me }: { hw: HW; parts: HomeworkPart[]; me: Me
           )}
         </AnimatePresence>
       </Card>
+      </motion.div>
+      </div>
     </motion.li>
   );
 }

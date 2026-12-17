@@ -55,7 +55,7 @@ export function Countdown({ compact: compactProp, className = '' }: { compact?: 
     return (
       <Shell className={className} color="#AADCCB">
         <div className="flex items-center gap-4">
-          <span className="grid size-14 place-items-center rounded-[var(--nest,16px)] bg-[color-mix(in_srgb,#AADCCB_35%,transparent)]">
+          <span className="icon-plain grid place-items-center text-[#5fb89a]">
             <PartyPopper className="size-7" aria-hidden />
           </span>
           <div>

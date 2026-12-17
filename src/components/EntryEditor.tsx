@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FILES_ENABLED } from '../lib/edition';
-import { ArrowDown, ArrowUp, FileText, Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, FileText, Plus, Trash2, X } from 'lucide-react';
 import { LIMITS } from '../lib/config';
 import { checkFile, formatBytes } from '../lib/files';
 import { isValidISODate, todayISO } from '../lib/time';
@@ -244,7 +244,8 @@ export function EntryEditor() {
                         background: active ? `color-mix(in srgb, ${m.color} 32%, transparent)` : 'transparent',
                       }}
                     >
-                      <span className="size-2 rounded-full" style={{ background: m.color }} aria-hidden />
+                      {/* Ausgewählt: Haken statt Punkt – nicht nur die Farbe zeigt die Wahl */}
+                      {active ? <Check className="size-3.5 shrink-0" strokeWidth={2.6} aria-hidden /> : <span className="size-2 rounded-full" style={{ background: m.color }} aria-hidden />}
                       {m.name}
                     </button>
                   );

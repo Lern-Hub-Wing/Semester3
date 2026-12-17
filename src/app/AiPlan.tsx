@@ -284,10 +284,15 @@ export function AiPlan() {
   return (
     <Shell>
       {STEPS.includes(step) && (
-        <div className="mb-5 flex items-center gap-1.5" aria-label={`Schritt ${stepIdx + 1} von ${STEPS.length}`} data-testid="aiplan-progress">
-          {STEPS.map((s, i) => (
-            <span key={s} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= stepIdx ? 'bg-[var(--ss-accent)]' : 'bg-[color-mix(in_srgb,var(--ss-text)_10%,transparent)]'}`} />
-          ))}
+        <div className="mb-5" data-testid="aiplan-progress">
+          <p className="mb-2 text-[12.5px] font-medium text-muted">
+            Schritt <span className="num text-ink">{stepIdx + 1}</span> von {STEPS.length}
+          </p>
+          <div className="flex items-center gap-1.5" aria-hidden>
+            {STEPS.map((s, i) => (
+              <span key={s} className={`h-1.5 flex-1 rounded-full transition-colors ${i <= stepIdx ? 'bg-[var(--ss-accent)]' : 'bg-[color-mix(in_srgb,var(--ss-text)_10%,transparent)]'}`} />
+            ))}
+          </div>
         </div>
       )}
       <AnimatePresence mode="wait" initial={false}>
@@ -475,11 +480,21 @@ export function AiPlan() {
               </Button>
             </div>
           ) : (
-            <Button variant="primary" size="lg" icon={<ArrowRight className="size-4" />} disabled={!canNext} onClick={() => setStep(STEPS[stepIdx + 1])} data-testid="aiplan-next">
+            <Button variant="primary" size="lg" icon={<ArrowRight className="size-4" />} disabled={!canNext} onClick={() => setStep(STEPS[stepIdx + 1])} data-testid="aiplan-next" aria-describedby="aiplan-why-disabled">
               Weiter
             </Button>
           )}
         </div>
+      )}
+      {/* Gesperrtes „Weiter“ sagt, was noch fehlt */}
+      {STEPS.includes(step) && !canNext && (
+        <p id="aiplan-why-disabled" className="mt-2 text-right text-[12.5px] text-muted" data-testid="aiplan-why-disabled">
+          {step === 'subjects'
+            ? chosen.length === 0
+              ? 'Wähle mindestens ein Fach.'
+              : 'Trag für jedes gewählte Fach einen Prüfungstermin nach dem Lernstart ein.'
+            : 'Wähle mindestens einen Wochentag und wie viele Stunden du lernen willst.'}
+        </p>
       )}
     </Shell>
   );

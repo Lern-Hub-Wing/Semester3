@@ -3,7 +3,7 @@ import { animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { Bell, BellRing, Clock3, Search, Trash2 } from 'lucide-react';
 import { IS_APP } from '../../lib/edition';
 import { useAccount } from '../../app/account';
-import { Link, navigate, useLocation } from '../../lib/router';
+import { Link, navigate, takeRestoredScroll, useLocation } from '../../lib/router';
 import { useAppName, useCurrentMember, useTaskViews } from '../../store/derived';
 import { useData } from '../../store/data';
 import { usePush } from '../../store/push';
@@ -11,6 +11,7 @@ import { isDone } from '../../lib/progress';
 import { useToday } from '../../hooks/useToday';
 import { Logo, LogoMark } from '../Logo';
 import { Greeting } from './Greeting';
+import { DecodeText } from '../ui/DecodeText';
 import { IconButton } from '../ui/Button';
 import { NAV, isActive } from './nav';
 import { LiquidTabBar } from './LiquidTabBar';
@@ -64,9 +65,22 @@ export function AppShell({ children, inert = false }: { children: ReactNode; ine
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Neue Seite beginnt oben (Filter-/Datumswechsel innerhalb einer Seite behalten die Position)
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  // Neue Seite beginnt oben (Filter-/Datumswechsel innerhalb einer Seite behalten die Position).
+  // Zurück: dort weitermachen, wo man war – auch wenn die Seite erst nachlädt.
+  useLayoutEffect(() => {
+    const y = takeRestoredScroll();
+    if (y === null || y < 4) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+      return;
+    }
+    let tries = 0;
+    let raf = 0;
+    const go = () => {
+      window.scrollTo({ top: y, behavior: 'instant' as ScrollBehavior });
+      if (Math.abs(window.scrollY - y) > 2 && tries++ < 40) raf = requestAnimationFrame(go);
+    };
+    go();
+    return () => cancelAnimationFrame(raf);
   }, [page.key]);
 
   const navRef = useRef<HTMLElement>(null);
@@ -153,7 +167,9 @@ function HeaderGreeting() {
   return (
     <div className="hidden md:block" data-testid="header-greeting">
       <Greeting className="text-[13px] font-medium text-muted" />
-      <p className="title text-[22px] leading-tight lg:text-[26px]">Bereit für Fokus?</p>
+      <p className="title text-[22px] leading-tight lg:text-[26px]">
+        <DecodeText text="Bereit für Fokus?" />
+      </p>
     </div>
   );
 }

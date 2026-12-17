@@ -36,19 +36,16 @@ export function CardHeader({ title, icon, action, subtitle, tint }: { title: Rea
   );
 }
 
-/** Kleine gläserne Kachel für Symbole – optional in einer Akzentfarbe getönt. */
+/**
+ * Symbol ohne Kachel, Rahmen oder Hintergrund – klar und ruhig.
+ * `tint` färbt das Symbol nur leicht (Bedeutung), `size` bestimmt die Symbolgröße.
+ */
 export function IconTile({ children, tint, size = 36 }: { children: ReactNode; tint?: string; size?: number }) {
-  const c = tint ?? 'var(--ss-accent)';
+  const px = Math.round(Math.min(30, Math.max(18, size * 0.55)));
   return (
     <span
-      className="relative grid shrink-0 place-items-center rounded-[var(--nest,12px)] [&>svg]:size-[18px]"
-      style={{
-        width: size,
-        height: size,
-        color: `color-mix(in srgb, ${c} 70%, var(--ss-text))`,
-        background: `linear-gradient(145deg, color-mix(in srgb, ${c} 26%, transparent), color-mix(in srgb, ${c} 10%, transparent))`,
-        boxShadow: `inset 0 1px 0 color-mix(in srgb, white 45%, transparent), inset 0 0 0 1px color-mix(in srgb, ${c} 22%, transparent)`,
-      }}
+      className="icon-plain grid shrink-0 place-items-center [&>svg]:size-[var(--icon-px)]"
+      style={{ '--icon-px': `${px}px`, color: tint ? `color-mix(in srgb, ${tint} 62%, var(--ss-text))` : 'var(--ss-text)' } as React.CSSProperties}
     >
       {children}
     </span>

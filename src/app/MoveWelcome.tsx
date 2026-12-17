@@ -79,8 +79,8 @@ export function MoveWelcome() {
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
           >
             <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(70%_100%_at_50%_0%,color-mix(in_srgb,var(--ss-accent)_22%,transparent),transparent)]" />
-            <span className="relative mx-auto grid size-16 place-items-center rounded-full bg-[var(--ss-accent-soft)] text-accent">
-              <Crown className="size-7" aria-hidden />
+            <span className="icon-plain relative mx-auto grid place-items-center text-accent">
+              <Crown className="size-9" strokeWidth={1.6} aria-hidden />
             </span>
             <p className="eyebrow relative mt-4">Willkommen bei StudySpace</p>
             <h2 id="move-welcome-title" className="title relative mt-1 text-[24px] leading-tight">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { PresenceDiv } from './PresenceDiv';
 import { EllipsisVertical } from 'lucide-react';
@@ -64,9 +64,11 @@ export function Menu({ items, label = 'Weitere Aktionen', align = 'right' }: { i
             style={{ transformOrigin: align === 'right' ? 'calc(100% - 18px) -22px' : '18px -22px' }}
             className={`glass glass-strong nest-pop absolute top-10 z-50 min-w-[210px] rounded-[var(--r-pop)] p-1.5 ${align === 'right' ? 'right-0' : 'left-0'}`}
           >
-            {visible.map((item) => (
+            {visible.map((item, i) => (
+              <Fragment key={item.label}>
+              {/* Zerstörende Aktionen stehen abgesetzt am Ende, mit Trennlinie */}
+              {item.danger && i > 0 && !visible[i - 1]!.danger && <span role="separator" className="mx-2 my-1 block h-px bg-[var(--ss-edge)]" />}
               <button
-                key={item.label}
                 type="button"
                 role="menuitem"
                 onClick={() => {
@@ -77,9 +79,10 @@ export function Menu({ items, label = 'Weitere Aktionen', align = 'right' }: { i
                   item.danger ? 'text-danger' : 'text-ink'
                 }`}
               >
-                <span className="text-muted [&>svg]:size-4">{item.icon}</span>
+                <span className={`${item.danger ? 'text-danger' : 'text-muted'} [&>svg]:size-4`}>{item.icon}</span>
                 {item.label}
               </button>
+              </Fragment>
             ))}
           </PresenceDiv>
         )}
