@@ -101,9 +101,14 @@ export function MoveTaskDialog() {
           )}
         </div>
         {source && (
-          <Button icon={<CalendarPlus className="size-4" />} loading={busy} onClick={() => void moveToNewDay()} disabled={!isValidISODate(date)}>
+          <Button icon={<CalendarPlus className="size-4" />} loading={busy} onClick={() => void moveToNewDay()} disabled={!isValidISODate(date)} aria-describedby="move-why-disabled">
             Neuen Lerntag „{source.title}“ an diesem Datum anlegen
           </Button>
+        )}
+        {source && !isValidISODate(date) && (
+          <p id="move-why-disabled" className="text-[12.5px] text-muted">
+            Oben ein gültiges Datum wählen, dann lässt sich der Lerntag anlegen.
+          </p>
         )}
       </div>
     </Modal>

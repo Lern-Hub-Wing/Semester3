@@ -26,7 +26,7 @@ export function CardHead({ title, sub, to, action, icon }: { title: string; sub?
   return (
     <div className="flex items-center gap-2">
       {to ? (
-        <Link to={to} className="group flex min-w-0 flex-1 items-center gap-2">
+        <Link to={to} expand="section, .card" className="group flex min-w-0 flex-1 items-center gap-2">
           {inner}
         </Link>
       ) : (
@@ -98,7 +98,17 @@ export function TodayCard({ views, today, me, members, className = '', allEmpty 
           }
         />
       ) : views.length === 0 ? (
-        <EmptyState compact icon={<CalendarDays />} title="Heute ist nichts geplant" text="Zeit zum Durchatmen – oder plan dir etwas ein." />
+        <EmptyState
+          compact
+          icon={<CalendarDays />}
+          title="Heute ist nichts geplant"
+          text="Zeit zum Durchatmen – oder plan dir etwas ein."
+          action={
+            <Button size="sm" icon={<Plus className="size-4" />} onClick={() => openEditor({ date: today })}>
+              Für heute planen
+            </Button>
+          }
+        />
       ) : (
         <div className="scroll-thin scroll-fade -mx-2 max-h-[300px] overflow-y-auto pb-3 lg:max-h-[232px]">
           {[...byEntry.values()].map((list) => {

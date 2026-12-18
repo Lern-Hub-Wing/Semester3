@@ -2753,3 +2753,201 @@ html.dark[data-accent='graphit'] {
     scale: 1;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Übergänge aus „High Craft Transitions“ (Teil 2) und „Same object    */
+/* expands“ – die Grundbewegung, die Extra-Bewegung verstärkt nichts.  */
+/* Reduzierte Bewegung schaltet alles über die Regeln oben ab.         */
+/* ------------------------------------------------------------------ */
+
+/* Freistehende Symbole: keine Kachel, kein Rahmen */
+.icon-plain {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  line-height: 0;
+}
+
+/* Kilometerzähler: Ziffern rollen an ihren Platz */
+.odo-row {
+  display: inline-flex;
+}
+.odo-digit {
+  display: inline-grid;
+  overflow: hidden;
+  /* etwas Luft, damit Ziffern beim Rollen nicht angeschnitten werden */
+  padding-block: 0.08em;
+  margin-block: -0.08em;
+}
+.odo-digit > * {
+  grid-area: 1 / 1;
+}
+.odo-in {
+  animation: odo-in-up 0.46s var(--ease-emph) both;
+}
+.odo-out {
+  animation: odo-out-up 0.46s var(--ease-emph) both;
+}
+.odo-digit[data-dir='down'] > .odo-in {
+  animation-name: odo-in-down;
+}
+.odo-digit[data-dir='down'] > .odo-out {
+  animation-name: odo-out-down;
+}
+@keyframes odo-in-up {
+  from { transform: translateY(75%); opacity: 0; filter: blur(2px); }
+}
+@keyframes odo-out-up {
+  to { transform: translateY(-75%); opacity: 0; filter: blur(2px); }
+}
+@keyframes odo-in-down {
+  from { transform: translateY(-75%); opacity: 0; filter: blur(2px); }
+}
+@keyframes odo-out-down {
+  to { transform: translateY(75%); opacity: 0; filter: blur(2px); }
+}
+
+/* Text entschlüsselt sich */
+.decode-overlay {
+  position: absolute;
+  inset: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.decode-noise {
+  color: var(--ss-accent);
+  opacity: 0.75;
+}
+
+/* Hell/Dunkel: neue Ansicht breitet sich als Kreis aus (themeWipe) */
+.theme-wipe::view-transition-old(root),
+.theme-wipe::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-wipe::view-transition-new(root) {
+  z-index: 2;
+}
+
+/* Gestapelte Personen fächern sich auf, sobald man darüberfährt/fokussiert */
+.fan {
+  display: inline-flex;
+  align-items: center;
+}
+.fan > * {
+  transition:
+    margin 0.34s var(--ease-emph),
+    transform 0.34s var(--ease-emph);
+  transition-delay: calc(var(--i, 0) * 28ms);
+}
+.fan > * + * {
+  margin-left: var(--fan-overlap, -6px);
+}
+:is(.fan-host:hover, .fan-host:focus-visible, .fan-host[aria-expanded='true']) .fan > * + * {
+  margin-left: var(--fan-gap, 2px);
+}
+:is(.fan-host:hover, .fan-host:focus-visible, .fan-host[aria-expanded='true']) .fan > * {
+  transform: translateY(-1px);
+}
+
+/* Haken zeichnen: erst schließt sich der Kreis, dann der Haken */
+.draw-check circle {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: draw-stroke 0.5s var(--ease-out) 0.05s forwards;
+}
+.draw-check path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  animation: draw-stroke 0.32s var(--ease-out) 0.45s forwards;
+}
+.draw-check {
+  animation: draw-pop 0.5s var(--ease-emph) 0.62s both;
+}
+@keyframes draw-stroke {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes draw-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* Karussell mit Tiefe: Mitte scharf, Seiten kleiner und weich */
+.depth-carousel {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin-inline: -16px;
+}
+/* Abstandhalter links/rechts, damit die erste und letzte Karte mittig stehen können */
+.depth-carousel::before,
+.depth-carousel::after {
+  content: '';
+  flex: 0 0 calc(14% - 12px);
+}
+.depth-carousel::-webkit-scrollbar {
+  display: none;
+}
+.depth-carousel > * {
+  flex: 0 0 72%;
+  scroll-snap-align: center;
+  transform: scale(calc(1 - var(--d, 0) * 0.1));
+  filter: blur(calc(var(--d, 0) * 2.2px));
+  opacity: calc(1 - var(--d, 0) * 0.35);
+  transition:
+    transform 0.12s linear,
+    filter 0.12s linear,
+    opacity 0.12s linear;
+}
+
+/* Ladeskelett erst zeigen, wenn Laden spürbar dauert (Doherty: < 400 ms wirkt sofort) */
+.skeleton-delay {
+  animation: skeleton-appear 0.25s ease-out 0.14s both;
+}
+@keyframes skeleton-appear {
+  from { opacity: 0; }
+}
+
+/* Wischaktionen: Knöpfe hinter der Zeile dehnen sich mit */
+.swipe-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  gap: 6px;
+  padding: 6px;
+  border-radius: inherit;
+}
+.swipe-actions > button {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  border-radius: calc(var(--r-card, 24px) - 6px);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+  min-width: 0;
+}
+
+/* Angehobene Zeile beim Ziehen: eigene Fläche, damit sie über den anderen schwebt */
+.drag-item[data-lifted] {
+  background: var(--ss-surface);
+  border-radius: var(--nest, 16px);
+  border-color: transparent !important;
+}
+.drag-item[data-lifted] + .drag-item {
+  border-top-color: transparent;
+}
+
+/* Lesbare Zeilenlänge für Fließtext in Hinweisen und Beschreibungen */
+.readable {
+  max-width: 70ch;
+}
+.list-group-footer { max-width: 70ch; }

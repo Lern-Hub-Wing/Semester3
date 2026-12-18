@@ -4,6 +4,7 @@
  * nach dem Neuladen.
  */
 import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
+import { expandNavigate } from './expandNav';
 
 export interface Location {
   path: string;
@@ -19,7 +20,14 @@ function parse(): Location {
 let current = typeof window === 'undefined' ? { path: '/', query: new URLSearchParams() } : parse();
 const listeners = new Set<() => void>();
 
+// Zurück-Navigation: Scrollposition der vorigen Seite wiederherstellen
+const scrollMemory = new Map<string, number>();
+let popNav = false;
+
 if (typeof window !== 'undefined') {
+  window.addEventListener('popstate', () => {
+    popNav = true;
+  });
   window.addEventListener('hashchange', () => {
     current = parse();
     listeners.forEach((l) => l());
@@ -35,15 +43,42 @@ export function useLocation(): Location {
   return useSyncExternalStore(subscribe, () => current, () => current);
 }
 
+/**
+ * Nach „Zurück“ (Browser, Wischgeste): gemerkte Scrollposition dieser Seite.
+ * Nur einmal abrufbar; bei normaler Navigation null (neue Seite beginnt oben).
+ */
+export function takeRestoredScroll(): number | null {
+  const pop = popNav;
+  popNav = false;
+  if (!pop) return null;
+  return scrollMemory.get(window.location.hash || '#/') ?? null;
+}
+
 export function navigate(to: string, opts: { replace?: boolean } = {}) {
   const hash = `#${to.startsWith('/') ? to : `/${to}`}`;
   if (window.location.hash === hash) return;
+  popNav = false;
+  // Position der Seite merken, die gerade verlassen wird
+  if (!opts.replace) scrollMemory.set(window.location.hash || '#/', window.scrollY);
   if (opts.replace) {
     history.replaceState(history.state, '', hash);
     current = parse();
     listeners.forEach((l) => l());
   } else {
     window.location.hash = hash;
+  }
+}
+
+let preloader: ((to: string) => void) | null = null;
+/** Lädt den Code einer Seite vorab (z. B. während eine Karte zur Seite aufklappt). */
+export function setRoutePreloader(fn: (to: string) => void) {
+  preloader = fn;
+}
+export function preloadRoute(to: string) {
+  try {
+    preloader?.(to);
+  } catch {
+    /* nur Vorladen */
   }
 }
 
@@ -72,7 +107,11 @@ export function matchPath(pattern: string, path: string): Record<string, string>
   return params;
 }
 
-export function Link({ to, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string }) {
+/**
+ * `expand`: Die Karte (bzw. das Element, das der Selektor trifft) spannt sich
+ * zur Zielseite auf, statt dass die Seite hart wechselt (lib/expandNav).
+ */
+export function Link({ to, onClick, expand, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; expand?: boolean | string }) {
   return (
     <a
       href={`#${to}`}
@@ -80,7 +119,8 @@ export function Link({ to, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorEl
         onClick?.(e);
         if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
         e.preventDefault();
-        navigate(to);
+        if (expand) expandNavigate(typeof expand === 'string' ? (e.currentTarget.closest(expand) as HTMLElement | null) ?? e.currentTarget : e.currentTarget, to);
+        else navigate(to);
       }}
       {...rest}
     />

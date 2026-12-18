@@ -14,6 +14,7 @@ import { useUI } from '../../store/ui';
 import { loadFocusSessions, useFocus } from '../../store/focus';
 import { focusByDay } from '../../lib/focusWeek';
 import { PeakStage } from '../landscape/Landscape';
+import { Odometer } from '../ui/Odometer';
 import { useFlight } from '../../store/flight';
 import { useFocusLive } from '../FocusPanel';
 import type { Member } from '../../lib/types';
@@ -85,7 +86,10 @@ export function ExamHero({ compact = false }: { compact?: boolean }) {
                 <div key={long} className="flex items-start">
                   {i > 0 && <span className={`font-semibold opacity-70 ${compact ? 'mr-1.5 text-[32px] leading-[1.05]' : 'mr-3 text-[44px] leading-[1.05] md:mr-4 md:text-[60px]'}`}>:</span>}
                   <div className={compact ? 'min-w-[44px]' : 'min-w-[64px] md:min-w-[84px]'}>
-                    <div className={`font-semibold tracking-[-0.03em] ${compact ? 'text-[36px] leading-none' : 'text-[48px] leading-none md:text-[64px]'}`}>{v}</div>
+                    <div className={`font-semibold tracking-[-0.03em] ${compact ? 'text-[36px] leading-none' : 'text-[48px] leading-none md:text-[64px]'}`}>
+                      {/* Ziffern rollen herunter wie ein Zählwerk */}
+                      <Odometer value={v} dir="down" />
+                    </div>
                     <div className={`mt-1.5 font-medium text-white/75 ${compact ? 'text-[12px]' : 'text-[14px]'}`}>{compact ? short : long}</div>
                   </div>
                 </div>

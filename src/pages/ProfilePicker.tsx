@@ -229,7 +229,7 @@ export function ProfilePicker() {
               {members.length === 0 && <p className="text-sm text-muted">Noch keine Personen angelegt. Lege die erste Person an.</p>}
               {adding || members.length === 0 ? (
                 <form
-                  className="flex w-full max-w-sm items-center gap-2"
+                  className="flex w-full max-w-sm items-end gap-2"
                   onSubmit={async (e) => {
                     e.preventDefault();
                     if (!newName.trim()) return;
@@ -240,7 +240,11 @@ export function ProfilePicker() {
                     }
                   }}
                 >
-                  <input className="field" autoFocus placeholder="Name" aria-label="Name der neuen Person" maxLength={LIMITS.memberName} value={newName} onChange={(e) => setNewName(e.target.value)} />
+                  {/* Bezeichnung steht über dem Feld – bleibt sichtbar, auch während man tippt */}
+                  <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-left">
+                    <span className="text-[13px] font-medium text-muted">Name der neuen Person</span>
+                    <input className="field" autoFocus placeholder="z. B. Alex" maxLength={LIMITS.memberName} value={newName} onChange={(e) => setNewName(e.target.value)} />
+                  </label>
                   <Button type="submit" variant="primary">
                     Anlegen
                   </Button>

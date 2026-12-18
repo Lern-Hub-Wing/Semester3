@@ -168,6 +168,17 @@ async function mobileDesignChecks(p, name) {
     await p.waitForTimeout(350);
     check(new URL(p.url()).hash.split('?')[0] === hash, `Tab-Leiste (${name}): Antippen öffnet „${label}“`);
   }
+  // Karussell mit Tiefe: mittlere Karte scharf, die nächste kleiner/weicher
+  {
+    const car = p.getByTestId('exam-carousel').locator('.depth-carousel');
+    if ((await car.count()) > 0) {
+      await car.scrollIntoViewIfNeeded();
+      await p.waitForTimeout(250);
+      const d = await car.evaluate((el) => Array.from(el.children).slice(0, 2).map((c) => Number(getComputedStyle(c).getPropertyValue('--d') || 0)));
+      check(d.length === 2 && d[0] < 0.15 && d[1] > 0.6, `Prüfungs-Karussell (${name}): Mitte scharf, Seite zurückgesetzt (${d.map((x) => x.toFixed(2)).join(' / ')})`);
+      await p.evaluate(() => window.scrollTo(0, 0));
+    }
+  }
   // Ziehen auf der Leiste: Linse folgt dem Finger, navigiert wird erst beim Loslassen
   const box = await bar.boundingBox();
   const y = box.y + box.height / 2;
@@ -292,6 +303,34 @@ try {
   check(ringOverflow === 'visible', `Fortschrittskreis: Leuchtschein wird nicht abgeschnitten (overflow=${ringOverflow})`);
   check((await page.getByText('NÄCHSTE PRÜFUNG', { exact: false }).count()) > 0 || (await page.getByText('Nächste Prüfung').count()) > 0, 'I: Countdown wird angezeigt');
   check((await page.getByText('Werkstoffkunde').count()) > 0, 'I: nächste Prüfung ist Werkstoffkunde');
+  // Video-Tipps: freistehende Symbole, rollende Ziffern, Text-Entschlüsselung, Fokus wächst aus dem Knopf
+  {
+    const tiles = await page.locator('main .icon-plain').evaluateAll((els) =>
+      els.filter((el) => {
+        const cs = getComputedStyle(el);
+        return cs.backgroundImage !== 'none' || !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor) || cs.boxShadow !== 'none';
+      }).length,
+    );
+    const plain = await page.locator('main .icon-plain').count();
+    check(plain > 0 && tiles === 0, `Symbole: freistehend, ohne Kachel/Rahmen (${plain} Symbole, ${tiles} mit Fläche)`);
+    check((await page.getByTestId('dashboard-hero').locator('.odo-digit').count()) >= 8, 'Countdown: Ziffern als Zählwerk (rollen beim Wechsel)');
+    const secBefore = await page.getByTestId('dashboard-hero').locator('.odo').nth(3).locator('.sr-only').textContent();
+    await page.waitForTimeout(1100);
+    const rolled = await page.getByTestId('dashboard-hero').locator('.odo-in').count();
+    check(rolled > 0 && secBefore !== null, `Countdown: Sekunde rollt beim Wechsel herein (${rolled} rollende Ziffern)`);
+    await page.waitForTimeout(400);
+    const headline = await page.getByTestId('header-greeting').innerText();
+    check(/Bereit für Fokus\?/.test(headline) && (headline.match(/Bereit/g) ?? []).length === 1, `Überschrift: nach dem Entschlüsseln steht der Text genau einmal lesbar da („${headline.replace(/\s+/g, ' ').trim()}“)`);
+    await page.getByTestId('focus-start').first().click();
+    const layer = page.getByTestId('focus-layer');
+    await layer.waitFor();
+    check((await layer.getAttribute('data-expand')) === 'origin', 'Fokus: Ansicht wächst aus dem angetippten Knopf (gleiches Element klappt auf)');
+    check((await page.getByTestId('expand-dim').count()) === 1, 'Fokus: Rest der Seite wird abgedunkelt');
+    await page.waitForTimeout(700);
+    await page.getByRole('button', { name: /Fokus schließen/ }).first().click();
+    await layer.waitFor({ state: 'detached', timeout: 3000 });
+    check((await page.getByTestId('focus-start').count()) > 0, 'Fokus: schrumpft zurück, Dashboard ist wieder da');
+  }
   await shot(page, '02-dashboard-leer-desktop-dark');
 
   // --- Lerntag mit Aufgaben anlegen ------------------------------------
@@ -611,7 +650,11 @@ try {
       await p.getByTestId('settings-darstellung').waitFor();
       check((await p.getByRole('link', { name: 'Einstellungen' }).count()) >= 1, 'Einstellungen (Handy): Unterseite mit Zurück-Link');
       await p.getByRole('radio', { name: 'Dunkel' }).click();
-      check(await p.evaluate(() => document.documentElement.classList.contains('dark')), 'M: manuelle Umstellung auf Dunkel');
+      // Der Wechsel läuft als Kreis-Übergang (View Transition): die Klasse kommt einen Frame später
+      const turnedDark = await p
+        .waitForFunction(() => document.documentElement.classList.contains('dark'), null, { timeout: 2000 })
+        .then(() => true, () => false);
+      check(turnedDark, 'M: manuelle Umstellung auf Dunkel');
     }
     check(errs.length === 0, `keine JavaScript-Fehler (${name})${errs.length ? ': ' + errs.join(' | ') : ''}`);
     await c.close();

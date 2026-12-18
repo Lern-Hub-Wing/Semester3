@@ -328,6 +328,11 @@ function EditorBody({ id, onClose }: { id?: UUID; onClose: () => void }) {
                   onChange={(planUnits) => set({ planUnits, previewEdited: false, unitCount: planUnits ? suggestedUnits(effortNum, window?.days.length ?? 1) : f.unitCount })}
                 />
               </div>
+              {(!window || window.days.length === 0) && (
+                <p className="mt-1.5 text-[12.5px] text-muted" data-testid="units-why-disabled">
+                  Die Abgabe muss mindestens einen Tag nach dem Arbeitsbeginn liegen – dann lassen sich Arbeitseinheiten bis dahin verteilen.
+                </p>
+              )}
               {f.planUnits && window && (
                 <div className="mt-3 flex flex-col gap-3" data-testid="homework-preview">
                   <div className="flex items-center gap-3 text-[14px]">

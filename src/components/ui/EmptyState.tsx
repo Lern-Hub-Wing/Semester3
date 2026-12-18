@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /**
- * Leerer Zustand – ruhig und hochwertig statt großer Symbol-Kachel.
+ * Leerer Zustand – ruhig und hochwertig: freistehendes Symbol, keine Kachel.
  * `compact`: eine schlanke Zeile (für Karten), sonst zentriert mit kleinem Symbol.
  */
 export function EmptyState({ icon, title, text, action, compact }: { icon: ReactNode; title: string; text?: string; action?: ReactNode; compact?: boolean }) {
@@ -9,7 +9,7 @@ export function EmptyState({ icon, title, text, action, compact }: { icon: React
     return (
       <div className="empty-quiet flex flex-col gap-2.5">
         <div className="flex items-center gap-3 rounded-[var(--nest,18px)] bg-[color-mix(in_srgb,var(--ss-text)_3.5%,transparent)] px-3.5 py-3">
-          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-[var(--ss-accent-soft)] text-accent [&>svg]:!size-[18px]" aria-hidden>
+          <span className="icon-plain shrink-0 text-muted [&>svg]:!size-[20px]" aria-hidden>
             {icon}
           </span>
           <div className="min-w-0 flex-1">
@@ -22,7 +22,7 @@ export function EmptyState({ icon, title, text, action, compact }: { icon: React
     );
   return (
     <div className="empty-quiet flex flex-col items-center gap-3 py-10 text-center">
-      <span className="grid size-12 place-items-center rounded-full bg-[var(--ss-accent-soft)] text-accent [&>svg]:!size-[22px]" aria-hidden>
+      <span className="icon-plain text-accent [&>svg]:!size-[28px] [&>svg]:stroke-[1.6]" aria-hidden>
         {icon}
       </span>
       <div>

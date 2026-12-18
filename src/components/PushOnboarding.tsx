@@ -367,8 +367,8 @@ export function PushMemberSwitch({ me, members }: { me: Member; members: Member[
             transition={spring.moment}
           >
             <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-[var(--nest)] bg-[color-mix(in_srgb,var(--ss-accent)_18%,transparent)] text-accent">
-                <BellRing className="size-5" />
+              <span className="icon-plain mt-0.5 shrink-0 text-accent">
+                <BellRing className="size-[22px]" />
               </span>
               <div className="min-w-0 flex-1">
                 <p id="push-switch-title" className="text-[14.5px] font-semibold">

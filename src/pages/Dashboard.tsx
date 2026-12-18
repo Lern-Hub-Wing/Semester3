@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { IS_APP } from '../lib/edition';
-import { AlarmClock, BookOpen, CalendarDays, CalendarRange, ChartLine, ChevronRight, Clock3, GraduationCap, Music2, Play, Sparkles, Users } from 'lucide-react';
+import { AlarmClock, BookOpen, CalendarDays, CalendarPlus, CalendarRange, ChartLine, ChevronRight, Clock3, GraduationCap, Music2, Play, Sparkles, Users } from 'lucide-react';
+import { useUI } from '../store/ui';
 import type { Member } from '../lib/types';
 import { groupBy, memberRatio, overdueFor, type TaskView } from '../lib/progress';
 import { addDaysISO, formatISODate, formatInstant, greetingFor, relativeDayLabel } from '../lib/time';
 import { Greeting } from '../components/layout/Greeting';
+import { DecodeText } from '../components/ui/DecodeText';
 import { daysUntil, upcomingExams } from '../lib/countdown';
 import { Link } from '../lib/router';
 import { useData } from '../store/data';
@@ -46,7 +48,9 @@ export function Dashboard({ me }: { me: Member }) {
         </h1>
         <header className="pt-1" aria-hidden>
           <Greeting className="text-[14px] font-medium text-muted" />
-          <h1 className="title mt-0.5 text-[26px] leading-tight">Bereit für Fokus?</h1>
+          <h1 className="title mt-0.5 text-[26px] leading-tight">
+            <DecodeText text="Bereit für Fokus?" />
+          </h1>
         </header>
         <ExamHero compact />
         <FocusButton className="w-full" />
@@ -54,7 +58,7 @@ export function Dashboard({ me }: { me: Member }) {
         <HomeworkDashCard me={me} />
         <TodayCard views={todayViews} today={today} me={me} members={members} allEmpty={views.length === 0} />
         {overdue.length > 0 && <OverdueCard overdue={overdue} me={me} members={members} today={today} />}
-        <UpcomingExams limit={3} />
+        <ExamCarousel />
         <QuickLinks />
         <StudyModeCard slim />
       </div>
@@ -104,8 +108,8 @@ function QuickLinks() {
   return (
     <nav aria-label="Schnellzugriff" className="card nest-tight grid grid-cols-4 rounded-[var(--r-card)] p-1.5" data-testid="quick-links">
       {items.map((it) => (
-        <Link key={it.to} to={it.to} className="press flex flex-col items-center gap-1.5 rounded-[var(--nest)] py-3 text-[12px] font-medium text-muted transition-colors hover:text-ink active:bg-[var(--ss-surface-2)]">
-          <span className="grid size-9 place-items-center rounded-full bg-[var(--ss-accent-soft)] text-accent [&>svg]:size-[18px]" aria-hidden>
+        <Link key={it.to} to={it.to} expand className="press flex flex-col items-center gap-1.5 rounded-[var(--nest)] py-3 text-[12px] font-medium text-muted transition-colors hover:text-ink active:bg-[var(--ss-surface-2)]">
+          <span className="icon-plain text-ink [&>svg]:size-[22px] [&>svg]:stroke-[1.75]" aria-hidden>
             {it.icon}
           </span>
           {it.label}
@@ -117,7 +121,7 @@ function QuickLinks() {
 
 function TimelineLink() {
   return (
-    <Link to="/lernplan?ansicht=timeline" className="flex items-center gap-1 text-sm font-medium text-accent">
+    <Link to="/lernplan?ansicht=timeline" expand=".card" className="flex items-center gap-1 text-sm font-medium text-accent">
       Öffnen <ChevronRight className="size-4" aria-hidden />
     </Link>
   );
@@ -181,15 +185,22 @@ function TeamCard({ me, members }: { me: Member; members: Member[] }) {
 
 function UpcomingDays({ views, me, today }: { views: TaskView[]; me: Member; today: string }) {
   const completions = useData((s) => s.task_completions);
+  const openEditor = useUI((s) => s.openEntryEditor);
   const upcoming = useMemo(() => {
     const future = views.filter((v) => v.date > today);
     return [...groupBy(future, (v) => v.date).entries()].slice(0, 5);
   }, [views, today]);
   return (
     <Card className="h-full p-5 md:p-6">
-      <CardHeader title="Kommende Lerntage" icon={<CalendarDays />} action={<Link to="/lernplan" className="text-sm font-medium text-accent">Lernplan</Link>} />
+      <CardHeader title="Kommende Lerntage" icon={<CalendarDays />} action={<Link to="/lernplan" expand=".card" className="text-sm font-medium text-accent">Lernplan</Link>} />
       {upcoming.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">Keine weiteren Lerntage geplant.</p>
+        // Leerer Zustand zeigt den nächsten Schritt
+        <div className="mt-4 flex flex-col items-start gap-3">
+          <p className="text-sm text-muted">Keine weiteren Lerntage geplant – plane den nächsten, dann erscheint er hier mit Fortschritt.</p>
+          <Button size="sm" icon={<CalendarPlus className="size-4" />} onClick={() => openEditor({ date: addDaysISO(today, 1) })}>
+            Lerntag für morgen planen
+          </Button>
+        </div>
       ) : (
         <ul className="mt-3 flex flex-col gap-1">
           {upcoming.map(([date, list]) => {
@@ -197,7 +208,7 @@ function UpcomingDays({ views, me, today }: { views: TaskView[]; me: Member; tod
             const mods = [...new Map(list.map((v) => [v.module.id, v.module])).values()];
             return (
               <li key={date}>
-                <Link to={`/lernplan?ansicht=tag&datum=${date}`} className="nest-box flex items-center gap-3 px-2 py-2.5 transition-colors [--nest-gap:8px] hover:bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)]">
+                <Link to={`/lernplan?ansicht=tag&datum=${date}`} expand className="nest-box flex items-center gap-3 px-2 py-2.5 transition-colors [--nest-gap:8px] hover:bg-[color-mix(in_srgb,var(--ss-text)_5%,transparent)]">
                   <span className="lens grid w-12 shrink-0 rounded-[var(--nest)] py-1 text-center">
                     <span className="text-[10.5px] font-semibold uppercase text-muted">{formatISODate(date, { weekday: 'short' })}</span>
                     <span className="num text-[18px] font-semibold leading-tight">{formatISODate(date, { day: 'numeric' })}</span>
@@ -234,7 +245,12 @@ function UpcomingExams({ limit = 6 }: { limit?: number }) {
     <Card className="h-full p-5 md:p-6">
       <CardHead title="Nächste Prüfungen" icon={<GraduationCap />} to="/faecher" />
       {list.length === 0 ? (
-        <p className="mt-4 text-sm text-muted">Keine bevorstehenden Prüfungen.</p>
+        <p className="mt-4 text-sm text-muted">
+          Keine bevorstehenden Prüfungen.{' '}
+          <Link to="/faecher" className="font-medium text-accent">
+            Prüfungstermin eintragen
+          </Link>
+        </p>
       ) : (
         <ul className="mt-3 grid grid-cols-1 gap-1 sm:grid-cols-2">
           {list.map((e) => {
@@ -259,6 +275,88 @@ function UpcomingExams({ limit = 6 }: { limit?: number }) {
         </ul>
       )}
     </Card>
+  );
+}
+
+/**
+ * Handy: nächste Prüfungen als Karussell mit Tiefe – die Karte in der Mitte
+ * ist scharf, die seitlichen werden kleiner, blasser und weich gezeichnet.
+ */
+function ExamCarousel() {
+  const now = useNow(60_000);
+  const exams = useData((s) => s.exams);
+  const modules = useData((s) => s.modules);
+  const list = useMemo(() => upcomingExams(Object.values(exams), now), [exams, now]);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      for (const c of Array.from(el.children) as HTMLElement[]) {
+        const d = Math.min(1, Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) / c.offsetWidth);
+        c.style.setProperty('--d', d.toFixed(3));
+      }
+    };
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    el.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('resize', on);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener('scroll', on);
+      window.removeEventListener('resize', on);
+    };
+  }, [list.length]);
+
+  return (
+    <section aria-label="Nächste Prüfungen" data-testid="exam-carousel">
+      <div className="px-1">
+        <CardHead title="Nächste Prüfungen" icon={<GraduationCap />} to="/faecher" />
+      </div>
+      {list.length === 0 ? (
+        <p className="mt-2 px-1 text-sm text-muted">
+          Keine bevorstehenden Prüfungen.{' '}
+          <Link to="/faecher" className="font-medium text-accent">
+            Termin eintragen
+          </Link>
+        </p>
+      ) : (
+        <div ref={ref} className="depth-carousel mt-2 py-2">
+          {list.map((e) => {
+            const m = modules[e.module_id];
+            const days = daysUntil(e.starts_at, now);
+            const running = Date.parse(e.starts_at) <= now;
+            return (
+              <Link
+                key={e.id}
+                to={`/faecher/${e.module_id}`}
+                expand
+                className="card relative flex flex-col overflow-hidden rounded-[var(--r-card)] p-4"
+                style={{ '--m-extra': `radial-gradient(90% 120% at 100% 0%, color-mix(in srgb, ${m?.color ?? 'var(--ss-accent)'} 30%, transparent), transparent 70%)` } as React.CSSProperties}
+                aria-label={`${m?.name ?? 'Prüfung'}: ${running ? 'läuft' : days === 0 ? 'heute' : `in ${days} Tagen`}`}
+              >
+                <span className="flex items-center gap-2 text-[12px] font-medium text-muted">
+                  <span className="size-2 shrink-0 rounded-full" style={{ background: m?.color }} aria-hidden />
+                  {formatInstant(e.starts_at, { weekday: 'short', day: 'numeric', month: 'short' }, e.timezone)} ·{' '}
+                  {formatInstant(e.starts_at, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, e.timezone)}
+                </span>
+                <span className="mt-1.5 line-clamp-2 min-h-[2.5em] text-[15px] font-semibold leading-tight">{m?.name}</span>
+                <span className="mt-3 flex items-baseline gap-1.5">
+                  <span className="num text-[34px] font-semibold leading-none tracking-[-0.03em]">{running ? '•' : days}</span>
+                  <span className="text-[13px] text-muted">{running ? 'läuft' : days === 1 ? 'Tag' : 'Tage'}</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }
 

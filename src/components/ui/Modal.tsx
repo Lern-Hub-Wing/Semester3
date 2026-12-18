@@ -1,11 +1,21 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion, useDragControls, useReducedMotion, type DragControls, type PanInfo } from 'motion/react';
+import { AnimatePresence, animate, motion, useDragControls, useReducedMotion, type DragControls, type PanInfo } from 'motion/react';
 import { X } from 'lucide-react';
 import { useIsMobile } from '../../hooks/useMediaQuery';
 import { IconButton } from './Button';
 import { PresenceContainer } from './PresenceDiv';
-import { spring } from '../../lib/motion';
+import { prefersReducedMotion, spring } from '../../lib/motion';
+import { returnRect, takeOrigin, veilBackground, type Origin } from '../../lib/origin';
+
+const GROW_EASE = [0.2, 0.9, 0.1, 1] as const;
+
+/** Zuschnitt eines Fensters (Größe p) auf ein mittig liegendes Rechteck der Größe o */
+function insetFor(p: DOMRect, o: DOMRect, radius: number) {
+  const ix = Math.max(0, (p.width - o.width) / 2);
+  const iy = Math.max(0, (p.height - o.height) / 2);
+  return `inset(${iy.toFixed(1)}px ${ix.toFixed(1)}px ${iy.toFixed(1)}px ${ix.toFixed(1)}px round ${radius.toFixed(1)}px)`;
+}
 
 interface Props {
   open: boolean;
@@ -28,6 +38,31 @@ export function Modal({ open, onClose, title, description, children, footer, wid
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocus = useRef<HTMLElement | null>(null);
   const dragControls = useDragControls();
+  const veilRef = useRef<HTMLDivElement>(null);
+
+  // Tablet/Desktop: Das Fenster wächst aus dem angetippten Knopf heraus und
+  // schrumpft beim Schließen dorthin zurück (gleiches Element, kein Austausch).
+  const wasOpen = useRef(false);
+  const origin = useRef<Origin | null>(null);
+  if (open && !wasOpen.current) origin.current = mobile || reduce || prefersReducedMotion() ? null : takeOrigin();
+  wasOpen.current = open;
+  const grow = !!origin.current;
+
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    const o = origin.current;
+    if (!open || !el || !o) return;
+    const p = el.getBoundingClientRect();
+    const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 28;
+    const dx = o.rect.left + o.rect.width / 2 - (p.left + p.width / 2);
+    const dy = o.rect.top + o.rect.height / 2 - (p.top + p.height / 2);
+    const from = insetFor(p, o.rect, o.radius);
+    // sofort (vor dem ersten Bild) auf den Knopf setzen, dann aufspannen
+    el.style.transform = `translateX(${dx}px) translateY(${dy}px)`;
+    el.style.clipPath = from;
+    animate(el, { x: [dx, 0], y: [dy, 0], clipPath: [from, `inset(0px 0px 0px 0px round ${radius}px)`] }, { duration: 0.5, ease: GROW_EASE });
+    if (veilRef.current) animate(veilRef.current, { opacity: [1, 0] }, { duration: 0.28, delay: 0.1, ease: 'easeOut' });
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -102,10 +137,23 @@ export function Modal({ open, onClose, title, description, children, footer, wid
             className={`glass mat-float nest-sheet relative flex max-h-[92dvh] w-full flex-col outline-none ${
               mobile ? 'rounded-t-[var(--r-sheet)] pb-[env(safe-area-inset-bottom)]' : `rounded-[var(--r-sheet)] ${wide ? 'max-w-3xl' : 'max-w-lg'}`
             }`}
-            initial={mobile ? { y: '100%' } : { opacity: 0, scale: 0.9, y: 28 }}
-            animate={mobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
-            exit={mobile ? { y: '100%', transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } } : { opacity: 0, scale: 0.95, y: 10, transition: { duration: 0.2 } }}
+            initial={grow ? { opacity: 1 } : mobile ? { y: '100%' } : { opacity: 0, scale: 0.9, y: 28 }}
+            animate={grow ? { opacity: 1 } : mobile ? { y: 0 } : { opacity: 1, scale: 1, y: 0 }}
+            variants={{
+              shrink: () => {
+                const el = panelRef.current;
+                const back = returnRect(origin.current);
+                if (!el || !back || !origin.current) return { opacity: 0, scale: 0.95, transition: { duration: 0.2 } };
+                const p = el.getBoundingClientRect();
+                const dx = back.left + back.width / 2 - (p.left + p.width / 2);
+                const dy = back.top + back.height / 2 - (p.top + p.height / 2);
+                if (veilRef.current) animate(veilRef.current, { opacity: [0, 1] }, { duration: 0.18, delay: 0.12 });
+                return { x: dx, y: dy, clipPath: insetFor(p, back, origin.current.radius), transition: { duration: 0.36, ease: [0.4, 0, 0.2, 1] } };
+              },
+            }}
+            exit={grow ? 'shrink' : mobile ? { y: '100%', transition: { duration: 0.28, ease: [0.4, 0, 1, 1] } } : { opacity: 0, scale: 0.95, y: 10, transition: { duration: 0.2 } }}
             transition={reduce ? { duration: 0 } : mobile ? spring.page : spring.moment}
+            data-grow={grow ? 'origin' : undefined}
             drag={mobile ? 'y' : false}
             dragConstraints={{ top: 0, bottom: 0 }}
             // Gummiband: nach oben spürbarer Widerstand statt hartem Anschlag
@@ -114,6 +162,7 @@ export function Modal({ open, onClose, title, description, children, footer, wid
             dragControls={dragControls}
             onDragEnd={onDragEnd}
           >
+            {grow && origin.current?.paint && <div ref={veilRef} aria-hidden className="pointer-events-none absolute inset-0 z-20 rounded-[inherit]" style={veilBackground(origin.current.paint)} />}
             {mobile && <SheetHandle controls={dragControls} />}
             <header className="flex items-start gap-3 px-5 pt-4 md:px-6 md:pt-6">
               <div className="min-w-0 flex-1">

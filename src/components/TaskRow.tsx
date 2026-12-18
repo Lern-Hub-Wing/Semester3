@@ -155,16 +155,17 @@ function GroupStatus({ doneIds, members, allDone }: { doneIds: string[]; members
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-label={`${doneIds.length} von ${members.length} Personen fertig – Details anzeigen`}
-        className={`flex h-8 items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors ${
+        className={`fan-host flex h-8 items-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors ${
           allDone ? 'bg-[color-mix(in_srgb,var(--ss-success)_16%,transparent)] text-success' : 'text-muted hover:bg-[color-mix(in_srgb,var(--ss-text)_6%,transparent)]'
         }`}
       >
-        <span className="flex -space-x-1" aria-hidden>
-          {members.slice(0, 5).map((m) => (
+        {/* Personen-Punkte liegen gestapelt und fächern sich beim Darüberfahren auf */}
+        <span className="fan [--fan-overlap:-4px] [--fan-gap:3px]" aria-hidden>
+          {members.slice(0, 5).map((m, i) => (
             <span
               key={m.id}
               className="size-2.5 rounded-full ring-2 ring-[var(--ss-card)]"
-              style={{ background: done.has(m.id) ? m.color : 'var(--ss-track)' }}
+              style={{ background: done.has(m.id) ? m.color : 'var(--ss-track)', '--i': i } as React.CSSProperties}
             />
           ))}
         </span>

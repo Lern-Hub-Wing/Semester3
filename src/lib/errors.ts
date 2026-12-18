@@ -16,7 +16,7 @@ export class ConflictError extends Error {
 
 export class OfflineError extends Error {
   constructor() {
-    super('Keine Internetverbindung – die Änderung wurde nicht gespeichert.');
+    super('Keine Internetverbindung – die Änderung wurde nicht gespeichert. Verbinde dich und versuch es dann noch einmal.');
     this.name = 'OfflineError';
   }
 }
@@ -36,7 +36,7 @@ export function describeError(err: unknown): string {
   const msg = e.message ?? (typeof err === 'string' ? err : '');
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return new OfflineError().message;
   if (/Failed to fetch|NetworkError|Load failed|fetch failed/i.test(msg)) {
-    return 'Keine Verbindung zur Datenbank – die Änderung wurde nicht gespeichert.';
+    return 'Keine Verbindung zur Datenbank – die Änderung wurde nicht gespeichert. Prüfe die Verbindung und versuch es erneut.';
   }
   if (IS_APP) {
     if (e.hint && APP_HINTS.has(e.hint) && msg) return msg;
@@ -46,25 +46,25 @@ export function describeError(err: unknown): string {
   }
   switch (e.hint) {
     case 'rate_limit':
-      return 'Zu viele Änderungen in kurzer Zeit. Bitte einen Moment warten.';
+      return 'Zu viele Änderungen in kurzer Zeit. Warte ein paar Sekunden und versuch es dann erneut.';
     case 'last_active_member':
       return 'Mindestens eine Person muss aktiv bleiben.';
     case 'member_limit':
       return 'Es sind bereits zu viele Personen angelegt.';
     case 'topic_module_mismatch':
-      return 'Das gewählte Thema gehört nicht zu diesem Modul.';
+      return 'Das gewählte Thema gehört nicht zu diesem Fach. Wähle ein Thema des Fachs oder „Ohne Themenbereich“.';
     case 'attachment_target_missing':
       return 'Das Ziel für diese Datei existiert nicht mehr.';
     case 'immutable_column':
       return 'Diese Angabe kann nicht verändert werden.';
   }
-  if (e.code === '23514') return 'Die Eingabe ist ungültig (zu lang, leer oder falsches Format).';
-  if (e.code === '23503') return 'Ein verknüpfter Eintrag fehlt. Bitte Seite neu laden.';
-  if (e.code === '23505') return 'Dieser Eintrag existiert bereits.';
+  if (e.code === '23514') return 'Die Eingabe passt nicht: Pflichtfelder ausfüllen und zu lange Texte kürzen.';
+  if (e.code === '23503') return 'Ein verknüpfter Eintrag fehlt inzwischen. Lade die Seite neu und versuch es dann erneut.';
+  if (e.code === '23505') return 'Diesen Eintrag gibt es schon. Ändere den Namen oder bearbeite den vorhandenen Eintrag.';
   if (e.code === '42501') return 'Diese Aktion ist nicht erlaubt.';
   if (e.code === 'PGRST301' || e.code === '401') return 'Der Supabase-Schlüssel ist ungültig.';
   if (/mime type|invalid_mime_type/i.test(msg)) return 'Dieser Dateityp ist nicht erlaubt. Erlaubt sind PDF, PNG, JPG und WebP.';
-  if (/maximum allowed size|Payload too large|exceeded/i.test(msg)) return 'Die Datei ist zu groß.';
+  if (/maximum allowed size|Payload too large|exceeded/i.test(msg)) return 'Die Datei ist zu groß. Wähle eine kleinere Datei oder verkleinere sie vorher (z. B. PDF komprimieren).';
   if (/row-level security/i.test(msg)) return 'Der Upload wurde von den Speicherregeln abgelehnt.';
-  return msg ? `Fehler: ${msg}` : 'Unbekannter Fehler – die Änderung wurde nicht gespeichert.';
+  return msg ? `Fehler: ${msg}` : 'Unbekannter Fehler – die Änderung wurde nicht gespeichert. Versuch es erneut; hilft das nicht, lade die Seite neu.';
 }
