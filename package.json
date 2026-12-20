@@ -21,7 +21,14 @@
     "test:db:app": "bash scripts/test-db.sh --app",
     "app:schema": "node scripts/build-app-schema.mjs",
     "app:functions": "node scripts/build-app-functions.mjs",
-    "test:overflow": "node scripts/check-overflow.mjs"
+    "test:overflow": "node scripts/check-overflow.mjs",
+    "dev:v2": "vite --config v2/vite.config.ts",
+    "typecheck:v2": "tsc -p v2 && tsc -p v2/tsconfig.sw.json",
+    "test:v2": "vitest run --config v2/vite.config.ts",
+    "build:v2": "tsc -p v2 && tsc -p v2/tsconfig.sw.json && vite build --config v2/vite.config.ts",
+    "build:v2:app": "VITE_EDITION=app vite build --config v2/vite.config.ts",
+    "build:e2e:v2": "VITE_SUPABASE_URL=https://mock-project.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_only_not_a_real_key_000 VITE_VAPID_PUBLIC_KEY=BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA VITE_BASE_PATH=/Semester3/v2/ vite build --config v2/vite.config.ts",
+    "build:e2e:v2:app": "VITE_EDITION=app VITE_SUPABASE_URL=https://mock-project.supabase.co VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_e2e_only_not_a_real_key_000 VITE_VAPID_PUBLIC_KEY=BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA VITE_BASE_PATH=/Semester3/v2/app/ vite build --config v2/vite.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.0",

@@ -33,7 +33,8 @@ const IS_APP_SCOPE = /\/app\/$/.test(new URL(self.registration.scope).pathname);
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
     // App: /admin und /admin/ liefern den Admin-Bereich (nicht die App); Seite: /app, /einrichtung, /admin nie mit der alten index.html
-    denylist: IS_APP_SCOPE ? [/\/admin(\/|$)/] : [/\/einrichtung\//, /\/app(\/|$)/],
+    // /v2/ ist die neue Version mit eigenem Service Worker – nie mit dieser index.html beantworten
+    denylist: IS_APP_SCOPE ? [/\/admin(\/|$)/] : [/\/einrichtung\//, /\/app(\/|$)/, /\/v2(\/|$)/],
   }),
 );
 
@@ -100,8 +101,8 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      // Fenster der neuen App (/app/) gehören nicht zur bisherigen Seite
-      const existing = windows.find((c) => c.url.startsWith(self.registration.scope) && (IS_APP_SCOPE || !new URL(c.url).pathname.includes('/app/')));
+      // Fenster der neuen App (/app/) und von V2 (/v2/) gehören nicht zur bisherigen Seite
+      const existing = windows.find((c) => c.url.startsWith(self.registration.scope) && (IS_APP_SCOPE || !/\/(app|v2)\//.test(new URL(c.url).pathname)));
       if (existing) {
         await existing.focus().catch(() => undefined);
         existing.postMessage({ type: 'studyspace:navigate', hash });

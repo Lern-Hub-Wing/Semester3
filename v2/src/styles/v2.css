@@ -1,0 +1,491 @@
+/* =====================================================================
+   StudySpace V2 – „Bergluft“
+   ---------------------------------------------------------------------
+   Diese Schicht liegt über styles/index.css und ersetzt dessen Farben,
+   Schrift und Flächen. Grundsätze (siehe v2/KONZEPT.md):
+   – warmer, neutraler Grund statt Lila auf Nachtblau
+   – EIN Akzent (Alpenglühen, die Farbe des Lichts im Panorama);
+     Grün nur für Erledigt, Rot nur für Überfällig
+   – Systemschrift (SF Pro auf Apple, Segoe auf Windows, Roboto auf
+     Android): die App fühlt sich an wie ein Teil des Geräts
+   – Flächen ohne Rahmen, Glas, Glanz und Leuchten
+   – Bewegung unter 250 ms, nichts wackelt, nichts leuchtet
+   ===================================================================== */
+
+:root {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-round: ui-rounded, 'SF Pro Rounded', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI Variable Display', 'Segoe UI', Roboto, sans-serif;
+
+  --ss-bg: #f4f3f0;
+  --ss-canvas: #f4f3f0;
+  --ss-card: #ffffff;
+  --ss-card-2: #efeeeb;
+  --ss-text: #1d1c1a;
+  --ss-text-2: #6e6a64;
+  --ss-text-3: #8c8881;
+  --ss-line: rgba(29, 28, 26, 0.08);
+  --ss-accent: #c8501f;
+  --ss-accent-2: #d9652f;
+  --ss-brand: #c8501f;
+  --ss-track: rgba(29, 28, 26, 0.08);
+  --ss-surface: #ffffff;
+  --ss-surface-2: #efeeeb;
+  --ss-surface-float: #ffffff;
+  --ss-edge: rgba(29, 28, 26, 0.08);
+  --ss-edge-strong: rgba(29, 28, 26, 0.14);
+  --ss-elev: 0 1px 2px rgba(29, 28, 26, 0.04);
+  --ss-elev-float: 0 12px 32px -12px rgba(29, 28, 26, 0.22), 0 1px 3px rgba(29, 28, 26, 0.06);
+  --ss-accent-soft: rgba(200, 80, 31, 0.1);
+  --ss-btn: #c8501f;
+  --ss-btn-lip: #9e3c14;
+  --ss-btn-text: #ffffff;
+  --ss-success: #2a8152;
+  --ss-warn: #b7791f;
+  --ss-danger: #d1344b;
+  --lens-bg: var(--ss-accent-soft);
+  --lens-edge: transparent;
+  --scrim: rgba(17, 19, 21, 0.4);
+
+  /* Bewegung: kurz und ruhig */
+  --dur-micro: 120ms;
+  --dur-comp: 200ms;
+  --dur-page: 240ms;
+  --ease-out: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-spring: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-elastic: cubic-bezier(0.25, 1, 0.5, 1);
+
+  /* Rundungen: etwas straffer */
+  --r-card: 20px;
+  --r-pop: 16px;
+
+  /* Glisse (Segmente, Schalter, Tab-Leiste) */
+  --lg-fill: var(--ss-accent);
+  --lg-on: #34a465;
+  --lg-foreground: var(--ss-text);
+  --lg-muted: var(--ss-text-2);
+  --lg-glass: rgba(255, 255, 255, 0.72);
+  --lg-glass-active: rgba(255, 255, 255, 0.9);
+  --lg-surface: rgba(255, 255, 255, 0.86);
+  --lg-selection: rgba(29, 28, 26, 0.06);
+  --lg-lens: rgba(29, 28, 26, 0.05);
+  --lg-edge: rgba(29, 28, 26, 0.08);
+  --lg-blur: 20px;
+
+  /* Materialien und Schimmer ohne den alten Violettstich */
+  --m-glow: transparent;
+  --aurora-a: rgba(240, 138, 75, 0.22);
+  --aurora-b: rgba(200, 80, 31, 0.12);
+  --aurora-c: rgba(90, 120, 150, 0.12);
+  --aurora-d: rgba(240, 190, 160, 0.14);
+  --aurora-me: rgba(240, 138, 75, 0.14);
+  --aurora-base: var(--ss-bg);
+}
+
+.dark {
+  --ss-bg: #111315;
+  --ss-canvas: #111315;
+  --ss-card: #1b1d20;
+  --ss-card-2: #24272b;
+  --ss-text: #f2f1ee;
+  --ss-text-2: #a3a09a;
+  --ss-text-3: #7d7a74;
+  --ss-line: rgba(255, 255, 255, 0.07);
+  --ss-accent: #ff7a45;
+  --ss-accent-2: #ff9466;
+  --ss-brand: #ff7a45;
+  --ss-track: rgba(255, 255, 255, 0.08);
+  --ss-surface: #1b1d20;
+  --ss-surface-2: #24272b;
+  --ss-surface-float: #212427;
+  --ss-edge: rgba(255, 255, 255, 0.07);
+  --ss-edge-strong: rgba(255, 255, 255, 0.13);
+  --ss-elev: none;
+  --ss-elev-float: 0 20px 48px -16px rgba(0, 0, 0, 0.7);
+  --ss-accent-soft: rgba(255, 122, 69, 0.14);
+  --ss-btn: #ff7a45;
+  --ss-btn-lip: #c4511f;
+  --ss-btn-text: #1d1209;
+  --ss-success: #4cc38a;
+  --ss-warn: #e8b05a;
+  --ss-danger: #ff6b7a;
+  --scrim: rgba(0, 0, 0, 0.6);
+}
+/* Glisse (dunkel) – gleiche Spezifität wie in index.css, damit diese Werte gelten */
+:root.dark,
+[data-theme='dark'] {
+  --lg-fill: var(--ss-accent);
+  --lg-on: #3fb57a;
+  --lg-foreground: var(--ss-text);
+  --lg-muted: var(--ss-text-2);
+  --lg-glass: rgba(33, 36, 39, 0.72);
+  --lg-glass-active: rgba(45, 48, 52, 0.9);
+  --lg-surface: rgba(27, 29, 32, 0.86);
+  --lg-selection: rgba(255, 255, 255, 0.07);
+  --lg-lens: rgba(255, 255, 255, 0.06);
+  --lg-edge: rgba(255, 255, 255, 0.08);
+
+  --m-fill: 33 36 39;
+  --m-glow: transparent;
+  --aurora-a: rgba(255, 122, 69, 0.16);
+  --aurora-b: rgba(196, 81, 31, 0.1);
+  --aurora-c: rgba(90, 120, 150, 0.1);
+  --aurora-d: rgba(255, 160, 120, 0.06);
+  --aurora-me: rgba(255, 122, 69, 0.1);
+  --aurora-base: #111315;
+}
+
+/* ------------------------------------------------------------------ */
+/* Schrift                                                             */
+/* ------------------------------------------------------------------ */
+html,
+body {
+  font-family: var(--font-sans);
+}
+body {
+  letter-spacing: -0.006em;
+  background: var(--ss-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.display {
+  font-weight: 700;
+  letter-spacing: -0.022em;
+}
+.title {
+  font-weight: 600;
+  letter-spacing: -0.012em;
+}
+/* Keine Großbuchstaben-Überschriften: normale Schreibweise, ruhig */
+.eyebrow {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ss-text-2);
+}
+.brand-word {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ss-text);
+}
+/* Große Zahlen: runde Systemziffern (SF Pro Rounded), gleich breit */
+.num-round {
+  font-family: var(--font-round);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+/* Großer Seitentitel wie in iOS-Apps */
+.v2-large-title {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+}
+@media (min-width: 768px) {
+  .v2-large-title {
+    font-size: 34px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Flächen                                                             */
+/* ------------------------------------------------------------------ */
+.ambient {
+  background: var(--ss-bg);
+}
+.glass,
+.card {
+  background: var(--ss-surface);
+  border-color: transparent;
+  box-shadow: var(--ss-elev);
+}
+.dark .glass,
+.dark .card {
+  border-color: transparent;
+}
+.mat-float,
+.glass-strong {
+  background: var(--ss-surface-float);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--ss-edge);
+  box-shadow: var(--ss-elev-float);
+}
+.mat-interactive {
+  background: var(--ss-surface-2);
+  border-color: transparent;
+}
+.lens {
+  background: var(--ss-surface-2);
+  box-shadow: none;
+}
+.field {
+  background-color: var(--ss-surface-2);
+  border-color: transparent;
+}
+.field:focus,
+.field:focus-visible {
+  border-color: var(--ss-accent);
+}
+
+/* Auswahlfeld: Doppelpfeil in neutralem Grau statt Lila */
+select.field,
+select.focus-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%238c8881' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 6.2 8 3.2l3 3M5 9.8l3 3 3-3'/%3E%3C/svg%3E");
+}
+.dark select.field,
+[data-theme='dark'] select.field,
+.dark select.focus-input {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%237d7a74' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 6.2 8 3.2l3 3M5 9.8l3 3 3-3'/%3E%3C/svg%3E");
+}
+
+/* ------------------------------------------------------------------ */
+/* Knöpfe: fester Körper mit Unterkante – beim Drücken sinkt er ein    */
+/* ------------------------------------------------------------------ */
+.btn-primary {
+  color: var(--ss-btn-text);
+  background: var(--ss-btn);
+  border: 0;
+  box-shadow: inset 0 -2px 0 var(--ss-btn-lip);
+  filter: none;
+  transition:
+    transform 90ms var(--ease-out),
+    box-shadow 90ms var(--ease-out),
+    background-color 120ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    filter: none;
+    background: color-mix(in srgb, var(--ss-btn) 92%, #fff);
+    box-shadow: inset 0 -2px 0 var(--ss-btn-lip);
+  }
+  .dark .btn-primary:hover {
+    background: color-mix(in srgb, var(--ss-btn) 90%, #fff);
+  }
+}
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: inset 0 -1px 0 var(--ss-btn-lip);
+}
+.btn-primary:disabled {
+  box-shadow: none;
+}
+/* Kein magnetisches Mitwandern, kein Glanzlauf */
+[data-magnet] {
+  transform: none !important;
+}
+
+/* Allgemeines Druckgefühl für Zeilen und Kacheln */
+.press {
+  transition: transform 90ms var(--ease-out), background-color 120ms var(--ease-out);
+}
+.press:active:not(:has(button:active, [role='checkbox']:active)) {
+  transform: scale(0.985);
+}
+
+/* ------------------------------------------------------------------ */
+/* Kopfzeile, Seitenleiste, Tab-Leiste                                 */
+/* ------------------------------------------------------------------ */
+.header-fade {
+  background: linear-gradient(to bottom, var(--ss-bg) 55%, transparent);
+}
+.ss-sidebar {
+  background: transparent;
+  border-right: 1px solid var(--ss-edge);
+}
+.side-lens {
+  background: var(--ss-surface);
+  box-shadow: var(--ss-elev);
+}
+.dark .side-lens {
+  background: var(--ss-surface-2);
+}
+.side-lens-glow {
+  display: none;
+}
+
+/* Tab-Leiste: eine ruhige Fläche am unteren Rand, Akzent nur am aktiven Tab */
+.ss-tabbar.lg-tab-bar {
+  box-shadow: 0 8px 28px -14px rgba(17, 19, 21, 0.35), 0 0 0 0.5px var(--lg-edge);
+}
+.dark .ss-tabbar.lg-tab-bar {
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.8), 0 0 0 0.5px var(--lg-edge);
+}
+.ss-tabbar .lg-tab-bar-glass {
+  border: 0;
+}
+.ss-tabbar .lg-tab,
+.ss-tabbar .lg-tab-copy {
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.ss-tabbar .lg-tab {
+  color: var(--ss-text-3);
+}
+.ss-tabbar .lg-tab[data-selected],
+.ss-tabbar .lg-tab[aria-current='page'],
+.ss-tabbar .lg-tab-copy {
+  color: var(--ss-accent);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ss-tabbar .lg-tab:hover .lg-tab-icon {
+    transform: none;
+  }
+}
+
+/* Segmente: neutraler Daumen statt Lila */
+.ss-seg > .lg-segmented {
+  --lg-segment-track: var(--ss-surface-2);
+  --lg-segment-thumb: var(--ss-surface);
+}
+.dark .ss-seg > .lg-segmented,
+[data-theme='dark'] .ss-seg > .lg-segmented {
+  --lg-segment-track: rgba(255, 255, 255, 0.06);
+  --lg-segment-thumb: #3a3d42;
+}
+.ss-seg-accent > .lg-segmented {
+  --lg-segment-thumb: var(--ss-accent);
+}
+
+/* ------------------------------------------------------------------ */
+/* Effekte von früher: aus                                             */
+/* ------------------------------------------------------------------ */
+.sheen::after,
+.mat-hero::after,
+.glass::before,
+.card::before {
+  display: none !important;
+}
+.shimmer,
+.glow {
+  animation: none !important;
+}
+
+/* Fokus-Ring: Akzent, gut sichtbar, nicht leuchtend */
+:focus-visible {
+  outline: 2px solid var(--ss-accent);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Startanimation (components/StartAnimation.tsx)                      */
+/* ------------------------------------------------------------------ */
+.v2-start {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.v2-start-bg {
+  position: absolute;
+  inset: 0;
+  background: var(--ss-bg);
+}
+.v2-start .ss-logo {
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+/* Maske für die Wortmarke – Platz für Unterlängen (y, p) */
+.v2-start-mask {
+  display: block;
+  overflow: hidden;
+  padding: 0.12em 0 0.22em;
+  margin: -0.12em 0 -0.22em;
+}
+.v2-start .brand-word {
+  font-size: inherit;
+  transform: translateY(110%);
+}
+/* Während der Startanimation ist das Logo am Zielort unsichtbar (es fliegt gleich dorthin) */
+.v2-starting [data-brand-target] .ss-logo,
+.v2-starting .ss-logo[data-brand-target] {
+  visibility: hidden;
+}
+
+/* Logo: hinterer Gipfel im Dunkeln etwas heller, damit er sich vom Grund löst */
+.dark {
+  --logo-back-top: #7a8594;
+  --logo-back-bottom: #4a525e;
+}
+
+/* Gruppierte Listen: Abschnittstitel in normaler Schreibweise */
+.list-group-title {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ss-text-2);
+}
+
+/* Fotofenster (Panorama): neutraler Schatten statt violettem Schleier */
+.photo-stage {
+  color: #fff;
+  background: #2a3442;
+}
+.photo-stage::after {
+  background: linear-gradient(180deg, rgba(10, 14, 20, 0) 30%, rgba(10, 14, 20, 0.18) 55%, rgba(10, 14, 20, 0.62) 100%);
+}
+.photo-stage .on-photo {
+  text-shadow: 0 1px 12px rgba(10, 14, 20, 0.35);
+}
+.peak-stage > .photo-stage::after {
+  box-shadow: none;
+}
+.peak-pop img {
+  filter: drop-shadow(0 -1px 4px rgba(10, 14, 20, 0.12));
+}
+
+/* Zusatz-Farbscheine auf Karten (inline gesetzt) aus */
+.card,
+.glass {
+  --m-extra: none !important;
+}
+
+/* Statistik-Balken: Akzent gedämpft, heute voll */
+.stat-bar {
+  background: color-mix(in srgb, var(--ss-accent) 35%, var(--ss-surface-2));
+}
+.stat-bar[data-today] {
+  background: var(--ss-accent);
+}
+
+/* Vorschaubilder Hell/Dunkel (Einstellungen → Darstellung) in den V2-Farben */
+.theme-thumb--light {
+  background: #f4f3f0;
+}
+.theme-thumb--light i:not(:first-child) {
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(29, 28, 26, 0.06);
+}
+.theme-thumb--dark {
+  background: #111315;
+}
+.theme-thumb--dark i:not(:first-child) {
+  background: #24272b;
+}
+.theme-thumb--system {
+  background: linear-gradient(135deg, #f4f3f0 50%, #111315 50%);
+}
+.theme-thumb--system i:not(:first-child) {
+  background: color-mix(in srgb, #8c8881 55%, transparent);
+}
+
+/* Profilkarte: ruhige Fläche ohne Farbscheine */
+.profile-card {
+  border-color: transparent;
+  background: var(--ss-surface);
+  box-shadow: var(--ss-elev);
+}
+.profile-stat {
+  background: var(--ss-surface-2);
+  border-color: transparent;
+}
+
+/* Logo auf dem Bergfoto (Anmeldung): weiß mit weichem Schatten */
+.on-photo-logo .brand-word {
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(10, 14, 20, 0.45);
+}

@@ -14,6 +14,9 @@
 #   VITE_APP_SUPABASE_PUBLISHABLE_KEY  Publishable Key des App-Projekts
 #   VITE_APP_VAPID_PUBLIC_KEY          optional; sonst gilt VITE_VAPID_PUBLIC_KEY (gleiches Schlüsselpaar)
 # Fehlen sie, zeigt /app/ einen Einrichtungshinweis – die bisherige Seite bleibt unberührt.
+#
+# Version 2 (Ordner v2/, neues Design) liegt daneben unter /v2/ und /v2/app/ und nutzt
+# dieselben Variablen und Supabase-Projekte wie /  bzw. /app/ (keine eigene Datenbank).
 name: Test & Deploy
 
 on:
@@ -51,6 +54,8 @@ jobs:
       - run: npm ci
       - name: Typprüfung
         run: npm run typecheck
+      - name: Typprüfung V2
+        run: npm run typecheck:v2
       - name: Typprüfung Edge Functions (Deno)
         # Deno kommt über die npm-Registry (zuverlässiger als ein separater Download);
         # bei Netzwerkproblemen wird bis zu dreimal neu versucht.
@@ -62,6 +67,12 @@ jobs:
           exit 1
       - name: Unit-Tests
         run: npm test
+      - name: Unit-Tests V2
+        run: npm run test:v2
+      - name: Probe-Build V2 (Seite und App)
+        run: |
+          npm run build:e2e:v2
+          npm run build:e2e:v2:app
       - name: Datenbanktests (Migrationen, Rechte, Trigger)
         run: npm run test:db
         env:
@@ -143,11 +154,31 @@ jobs:
           # Links auf Nutzungsbedingungen und Datenschutzerklärung bei der Registrierung (vor Veröffentlichung setzen)
           VITE_APP_PRIVACY_URL: ${{ vars.VITE_APP_PRIVACY_URL }}
           VITE_APP_TERMS_URL: ${{ vars.VITE_APP_TERMS_URL }}
+      - name: Build V2 (/v2/, gleiche Daten wie die bisherige Seite)
+        run: npm run build:v2
+        env:
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/v2/
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY || secrets.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_MAX_UPLOAD_MB: ${{ vars.VITE_MAX_UPLOAD_MB || '10' }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
+      - name: Build V2 der App (/v2/app/, gleiches App-Projekt)
+        run: npm run build:v2:app
+        env:
+          VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}/v2/app/
+          VITE_SUPABASE_URL: ${{ vars.VITE_APP_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_APP_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_APP_VAPID_PUBLIC_KEY || vars.VITE_VAPID_PUBLIC_KEY }}
+          VITE_APP_PRIVACY_URL: ${{ vars.VITE_APP_PRIVACY_URL }}
+          VITE_APP_TERMS_URL: ${{ vars.VITE_APP_TERMS_URL }}
       - name: SPA-Fallback und .nojekyll
         run: |
           cp dist/index.html dist/404.html
           # Die App liegt als eigener Bereich neben der bisherigen Seite
           cp -r dist-app dist/app
+          # Version 2: eigene Seite und eigene App daneben
+          cp -r dist-v2 dist/v2
+          cp -r dist-v2-app dist/v2/app
           touch dist/.nojekyll
       # Eindeutiger Name je Versuch: ein verspätet registriertes Paket eines früheren
       # Versuchs führt sonst zu „Multiple artifacts named github-pages“.

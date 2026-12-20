@@ -20,7 +20,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'screenshots-local'));
 const API = 'https://mock-project.supabase.co';
 const PORT = 4180;
-const BASE = `http://127.0.0.1:${PORT}/Semester3/`;
+// V2=1: dieselben Ansichten für StudySpace V2 (npm run build:e2e:v2, Ordner dist-v2)
+const V2 = process.env.V2 === '1';
+const BASE = `http://127.0.0.1:${PORT}/Semester3/${V2 ? 'v2/' : ''}`;
 const ONLY = process.env.ONLY ? process.env.ONLY.split(',') : null;
 mkdirSync(OUT, { recursive: true });
 
@@ -122,7 +124,7 @@ db.members[2].name = 'Jonas';
 db.members[3].name = 'Mira';
 
 // ---- Ablauf ------------------------------------------------------------
-const server = spawn(join(ROOT, 'node_modules/.bin/vite'), ['preview', '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, VITE_BASE_PATH: '/Semester3/' } });
+const server = spawn(join(ROOT, 'node_modules/.bin/vite'), ['preview', ...(V2 ? ['--config', 'v2/vite.config.ts'] : []), '--port', String(PORT), '--strictPort', '--host', '127.0.0.1'], { cwd: ROOT, stdio: 'pipe', env: { ...process.env, VITE_BASE_PATH: V2 ? '/Semester3/v2/' : '/Semester3/' } });
 await new Promise((res, rej) => {
   const t = setTimeout(() => rej(new Error('preview timeout')), 20000);
   server.stdout.on('data', (d) => String(d).includes(String(PORT)) && (clearTimeout(t), res()));
@@ -227,6 +229,7 @@ try {
       await ctx.route(/https:\/\/(www\.youtube\.com|i\.ytimg\.com)\//, (r) => r.abort());
       await ctx.addInitScript(() => {
         localStorage.setItem('studyspace.push.onboarding', 'dismissed');
+        localStorage.setItem('studyspace.design.chosen', '1');
         // Laufende Fokus-Session (seit 6 Minuten), damit der Countdown sichtbar läuft
         if (!sessionStorage.getItem('seeded')) {
           const now = Date.now();
