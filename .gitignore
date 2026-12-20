@@ -13,3 +13,5 @@ coverage
 screenshots-local
 dist-app
 tsconfig.tsbuildinfo
+dist-v2
+dist-v2-app
